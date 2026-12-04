@@ -1,4 +1,5 @@
 "use client";
+import { ShiftCoverage } from "@/features/live/shift-coverage";
 import { useState } from "react";
 import Link from "next/link";
 import { create } from "zustand";
@@ -149,6 +150,7 @@ export function WorkQueuePage() {
           {current?.on_shift ? "End shift" : "Start shift"}
         </button>
       </section>
+      <ShiftCoverage />
       <QueryState query={shiftQuery} />
       <Panel
         title="Patient sections"

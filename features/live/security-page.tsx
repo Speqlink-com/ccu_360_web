@@ -19,6 +19,8 @@ import {
   stamp,
   value,
 } from "./shared";
+import { NotificationSettings } from "@/features/identity/notification-settings";
+import { PhoneSettings } from "./phone-settings";
 import { MfaSettings } from "./mfa-settings";
 import { Icon } from "@/components/ui/icon";
 import { useWorkspaceUI } from "@/providers/app-provider";
@@ -131,6 +133,8 @@ export function SecurityPage() {
               </ActionForm>
             </Panel>
           </section>
+          <section className="account-section" id="account-phone"><PhoneSettings /></section>
+          <NotificationSettings />
           <section
             className="account-section account-sessions"
             id="account-devices"

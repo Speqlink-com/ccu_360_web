@@ -59,6 +59,21 @@ export function allowedGatewayPath(path: string, method: string) {
 export function featureGatewayPath(path: string, method: string) {
   const routes: Record<string, RegExp[]> = {
     GET: [
+      /^output360\/(capabilities|templates|reports|status|retention)$/,
+      new RegExp(`^output360/(reports|options)/${uuid}$`),
+      /^agent\/(capabilities|policy|status|runs)$/,
+      new RegExp(`^agent/(runs|options)/${uuid}$`),
+      /^orchestration\/(capabilities|policy|status|timers|workflows)$/,
+      new RegExp(`^orchestration/workflows/${uuid}$`),
+      /^integrations\/(sources|quarantine)$/,
+      /^auth\/notification-preferences$/,
+      /^connect360\/(capabilities|consultations)$/,
+      new RegExp(`^connect360/(consultations|directory)/${uuid}$`),
+      /^auth\/phone$/,
+      /^messaging\/(policy|deliveries|status)$/,
+      /^workforce\/(rota(\/(mine|revisions))?|handovers)$/,
+      new RegExp(`^workforce/rota/drafts/${uuid}$`),
+      new RegExp(`^workforce/cases/${uuid}/responsible$`),
       /^journey\/(queue|shift)$/,
       new RegExp(`^journey/encounters/${uuid}/document$`),
       new RegExp(`^journey/encounters/${uuid}/attachments/${uuid}$`),
@@ -74,6 +89,23 @@ export function featureGatewayPath(path: string, method: string) {
       ),
     ],
     POST: [
+      /^output360\/(templates|reports)$/,
+      new RegExp(`^output360/reports/${uuid}/(decisions|tickets|download)$`),
+      /^agent\/runs$/,
+      new RegExp(`^agent/runs/${uuid}/decisions$`),
+      new RegExp(`^orchestration/timers/${uuid}/retry$`),
+      /^integrations\/sources$/,
+      new RegExp(`^integrations/sources/${uuid}/mappings$`),
+      new RegExp(`^integrations/quarantine/${uuid}/release$`),
+      new RegExp(`^orchestration/workflows/${uuid}/commands$`),
+      /^connect360\/consultations$/,
+      new RegExp(`^connect360/consultations/${uuid}/(transitions|actions)$`),
+      new RegExp(`^messaging/deliveries/${uuid}/reconcile$`),
+      /^auth\/phone\/(challenges|verify)$/,
+      /^workforce\/rota(\/resolve)?$/,
+      new RegExp(`^workforce/rota/drafts/${uuid}/(preview|import|publish)$`),
+      new RegExp(`^workforce/cases/${uuid}/(responsible|handovers)$`),
+      new RegExp(`^workforce/handovers/${uuid}/acknowledge$`),
       new RegExp(`^journey/encounters/${uuid}/attachments$`),
       new RegExp(
         `^journey/encounters/${uuid}/sections/[a-z][a-z0-9_]{1,49}/work$`,
@@ -89,6 +121,13 @@ export function featureGatewayPath(path: string, method: string) {
       ),
     ],
     PUT: [
+      /^agent\/policy$/,
+      /^orchestration\/policy$/,
+      new RegExp(`^integrations/sources/${uuid}$`),
+      /^auth\/notification-preferences$/,
+      new RegExp(`^connect360/consultations/${uuid}$`),
+      /^messaging\/policy$/,
+      new RegExp(`^workforce/rota/drafts/${uuid}$`),
       /^journey\/shift$/,
       new RegExp(`^journey/config/templates/${uuid}$`),
       /^worksite\/policy$/,
@@ -96,6 +135,10 @@ export function featureGatewayPath(path: string, method: string) {
       new RegExp(
         `^communication/conversations/${uuid}/(members|read-receipt)$`,
       ),
+    ],
+    DELETE: [
+      /^auth\/phone$/,
+      new RegExp(`^workforce/rota/drafts/${uuid}$`),
     ],
     PATCH: [
       new RegExp(`^journey/reception/patients/${uuid}$`),
@@ -112,6 +155,12 @@ export function featureGatewayPath(path: string, method: string) {
 export function validGatewayQuery(path: string, query: URLSearchParams) {
   const allowed = new Set(["offset", "limit"]);
   const queue = path === "journey/queue";
+  if (path === "output360/reports") allowed.add("encounter_id");
+  if(path === "agent/runs") allowed.add("encounter_id");
+  if(/^orchestration\/workflows\/[0-9a-f-]{36}$/.test(path)){allowed.add("history_offset");allowed.add("history_limit");}
+  if(path === "orchestration/workflows") allowed.add("encounter_id");
+  if (path === "connect360/consultations") {allowed.add("encounter_id");allowed.add("active_only");}
+  if (/^connect360\/consultations\/[0-9a-f-]{36}$/.test(path)){allowed.add("history_offset");allowed.add("history_limit");}
   if (queue)
     for (const key of ["mine", "state", "department_id", "encounter_id"])
       allowed.add(key);
@@ -127,6 +176,11 @@ export function validGatewayQuery(path: string, query: URLSearchParams) {
   }
   return [...query.keys()].every((key) => {
     const value = query.get(key)!;
+    if(path === "output360/reports" && key === "encounter_id") return query.getAll(key).length === 1 && z.string().uuid().safeParse(value).success;
+    if(path === "agent/runs" && key === "encounter_id") return query.getAll(key).length === 1 && z.string().uuid().safeParse(value).success;
+    if(path === "orchestration/workflows" && key === "encounter_id") return query.getAll(key).length === 1 && z.string().uuid().safeParse(value).success;
+    if(path === "connect360/consultations" && key === "active_only")return query.getAll(key).length===1&&/^(0|1|true|false)$/.test(value);
+    if (path === "connect360/consultations" && key === "encounter_id") return query.getAll(key).length === 1 && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
     if (
       queue &&
       ["mine", "state", "department_id", "encounter_id"].includes(key)
@@ -280,7 +334,9 @@ export async function identityGateway(
     if (request.method !== "GET") {
       const raw = await boundedBody(
         request,
-        path === "journey/config/logos"
+        path.startsWith("workforce/rota")
+          ? 4_000_000
+          : path === "journey/config/logos"
           ? 2_097_152
           : /journey\/encounters\/[^/]+\/attachments$/.test(path)
             ? 2_900_000

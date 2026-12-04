@@ -484,3 +484,84 @@ test("reception gateway keeps patient searches in POST bodies and limits profile
     false,
   );
 });
+
+test("phone and rota gateway routes allow only explicit operations and never public credential queries", () => {
+  const id = "00000000-0000-4000-8000-000000000001";
+  for (const [path, method] of [
+    ["auth/phone", "GET"], ["auth/phone", "DELETE"],
+    ["auth/phone/challenges", "POST"], ["auth/phone/verify", "POST"],
+    ["workforce/rota", "GET"], ["workforce/rota", "POST"],
+    [`workforce/rota/drafts/${id}`, "GET"], [`workforce/rota/drafts/${id}`, "PUT"],
+    [`workforce/rota/drafts/${id}/preview`, "POST"], [`workforce/rota/drafts/${id}/import`, "POST"],
+    [`workforce/rota/drafts/${id}/publish`, "POST"], ["workforce/rota/resolve", "POST"],
+    ["workforce/rota/mine", "GET"], ["workforce/handovers", "GET"],
+    [`workforce/cases/${id}/handovers`, "POST"], [`workforce/handovers/${id}/acknowledge`, "POST"],
+    ["messaging/policy", "GET"], ["messaging/policy", "PUT"], ["messaging/deliveries", "GET"],
+  ]) assert.equal(allowedGatewayPath(path, method), true, `${method} ${path}`);
+  for (const [path, method] of [
+    ["auth/phone/verify", "GET"], ["auth/phone/challenges", "GET"],
+    ["workforce/rota/resolve", "GET"], [`workforce/rota/drafts/${id}/publish`, "PUT"],
+    ["messaging/deliveries", "POST"], ["messaging/policy", "DELETE"],
+  ]) assert.equal(allowedGatewayPath(path, method), false, `${method} ${path}`);
+  assert.equal(validGatewayQuery("auth/phone", new URLSearchParams({phone_number:"+254712345678"})), false);
+  assert.equal(validGatewayQuery("auth/phone/verify", new URLSearchParams({code:"123456"})), false);
+});
+
+test("structured consultation gateway has narrow methods and bounded nonclinical URL filters", () => {
+  const id="00000000-0000-4000-8000-000000000001";
+  for (const [path,method] of [["connect360/capabilities","GET"],["connect360/consultations","GET"],["connect360/consultations","POST"],[`connect360/consultations/${id}`,"GET"],[`connect360/consultations/${id}`,"PUT"],[`connect360/consultations/${id}/transitions`,"POST"],[`connect360/consultations/${id}/actions`,"POST"],[`connect360/directory/${id}`,"GET"],["auth/notification-preferences","GET"],["auth/notification-preferences","PUT"]]) assert.equal(allowedGatewayPath(path,method),true,`${method} ${path}`);
+  for (const [path,method] of [[`connect360/consultations/${id}`,"DELETE"],[`connect360/consultations/${id}/transitions`,"GET"],["messaging/receipts/relay","POST"]])assert.equal(allowedGatewayPath(path,method),false);
+  assert.equal(validGatewayQuery("connect360/consultations",new URLSearchParams({encounter_id:id,active_only:"1",offset:"0",limit:"9"})),true);
+  assert.equal(validGatewayQuery(`connect360/consultations/${id}`,new URLSearchParams({history_offset:"50",history_limit:"50"})),true);
+  assert.equal(validGatewayQuery("connect360/consultations",new URLSearchParams({question:"private clinical question"})),false);
+});
+
+test('orchestration gateway protects signed ingress and permits only scoped review/admin commands',()=>{
+ const id='00000000-0000-4000-8000-000000000001';
+ for(const [path,method] of [['orchestration/capabilities','GET'],['orchestration/policy','PUT'],['orchestration/timers','GET'],[`orchestration/timers/${id}/retry`,'POST'],['orchestration/workflows','GET'],[`orchestration/workflows/${id}/commands`,'POST'],['integrations/sources','POST'],[`integrations/sources/${id}`,'PUT'],[`integrations/sources/${id}/mappings`,'POST'],[`integrations/quarantine/${id}/release`,'POST']])assert.equal(allowedGatewayPath(path,method),true);
+ for(const [path,method] of [[`integrations/lab/${id}/${id}/events`,'POST'],['integrations/sources','DELETE'],[`orchestration/workflows/${id}`,'PUT'],[`orchestration/workflows/${id}/commands`,'GET']])assert.equal(allowedGatewayPath(path,method),false);
+ assert.equal(validGatewayQuery('orchestration/workflows',new URLSearchParams({encounter_id:id,limit:'9'})),true);
+ assert.equal(validGatewayQuery('orchestration/workflows',new URLSearchParams({patient_name:'Private'})),false);
+ assert.equal(validGatewayQuery('integrations/sources',new URLSearchParams({signing_secret:'secret'})),false);
+});
+
+test('agent gateway exposes only human controls and never service delegations or keys',()=>{
+ const id='00000000-0000-4000-8000-000000000001';
+ for(const [path,method] of [['agent/capabilities','GET'],['agent/runs','POST'],['agent/runs','GET'],[`agent/options/${id}`,'GET'],[`agent/runs/${id}`,'GET'],[`agent/runs/${id}/decisions`,'POST'],['agent/policy','PUT']])assert.equal(allowedGatewayPath(path,method),true);
+ for(const path of ['internal/agent/delegations','internal/agent/jobs/model-permit','internal/agent/mcp/journey/invoke'])assert.equal(allowedGatewayPath(path,'POST'),false);
+ assert.equal(allowedGatewayPath(`agent/runs/${id}`,'DELETE'),false);
+ assert.equal(validGatewayQuery('agent/runs',new URLSearchParams({encounter_id:id,offset:'0',limit:'9'})),true);
+ assert.equal(validGatewayQuery('agent/runs',new URLSearchParams({prompt:'private text'})),false);
+});
+
+test('Output360 gateway restricts methods and keeps download capabilities out of URLs',()=>{
+ const id='00000000-0000-4000-8000-000000000001';
+ for(const [path,method] of [['output360/capabilities','GET'],['output360/templates','GET'],['output360/templates','POST'],['output360/reports','POST'],['output360/reports','GET'],[`output360/reports/${id}`,'GET'],[`output360/reports/${id}/decisions`,'POST'],[`output360/reports/${id}/tickets`,'POST'],[`output360/reports/${id}/download`,'POST']])assert.equal(allowedGatewayPath(path,method),true);
+ for(const [path,method] of [[`output360/reports/${id}/download`,'GET'],[`output360/reports/${id}`,'DELETE'],['output360/templates','PUT']])assert.equal(allowedGatewayPath(path,method),false);
+ assert.equal(validGatewayQuery('output360/reports',new URLSearchParams({encounter_id:id,limit:'9'})),true);
+ for(const key of ['token','object_key','patient_name','storage_secret'])assert.equal(validGatewayQuery('output360/reports',new URLSearchParams({[key]:'private'})),false);
+});
+
+test('Output360 downloads stream authenticated PDFs through the private BFF boundary',async()=>{
+ const id='00000000-0000-4000-8000-000000000001';
+ const path=`output360/reports/${id}/download`;
+ let authorized=false;
+ const upstream=new Response(new ReadableStream<Uint8Array>({start(controller){controller.enqueue(new TextEncoder().encode('%PDF-synthetic'));controller.close();}}),{headers:{'Content-Type':'application/pdf','Content-Disposition':`attachment; filename="ccu360-${id}-draft.pdf"`,'X-Content-SHA256':'a'.repeat(64)}});
+ const response=await identityGateway(request(path,'POST',{token:'synthetic-one-use-ticket'},`${cookie.access}=synthetic-access`),path,async(_url,init)=>{authorized=new Headers(init?.headers).get('Authorization')==='Bearer synthetic-access';return upstream;});
+ assert.equal(authorized,true);
+ assert.equal(response.headers.get('content-type'),'application/pdf');
+ assert.match(response.headers.get('cache-control')??'',/\bno-store\b/);
+ assert.match(response.headers.get('content-disposition')??'',/^attachment/);
+ assert.equal(response.headers.get('x-content-sha256'),'a'.repeat(64));
+ assert.equal(response.headers.get('set-cookie'),null);
+ assert.equal(response.headers.get('content-length'),null);
+ assert.equal(response.bodyUsed,false);
+ assert.equal(await response.text(),'%PDF-synthetic');
+});
+
+test('operational metrics and qualification fixtures are never browser gateway routes',()=>{
+ for(const method of ['GET','POST','PUT','DELETE']){
+  assert.equal(allowedGatewayPath('internal/metrics',method),false);
+  assert.equal(allowedGatewayPath('qualification/recovery-fixture',method),false);
+ }
+});

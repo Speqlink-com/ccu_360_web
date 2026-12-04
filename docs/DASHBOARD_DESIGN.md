@@ -20,10 +20,14 @@ The unused `.next-integration-15fb98fe` build cache was removed after checking i
 
 ## Verification
 
-`npm run smoke:identity` includes `scripts/dashboard-check.mts`: real server-backed previews, supplied-image loading, an actually scrollable synthetic facility list, keyboard scrolling, desktop collapse, mobile drawer/Escape, and horizontal-overflow checks at 390px. It saves AHS, facility-admin and clinical screenshots under `/tmp/ccu360-premium-*-desktop.png` and `*-mobile.png`. All fixture records and invitations are confined to the runner's owned disposable database; email delivery is disabled.
+`npm run smoke:identity` includes `scripts/dashboard-check.mts`: real server-backed previews, supplied-image loading, a bounded synthetic facility preview (with keyboard scrolling when content overflows), keyboard scrolling, desktop collapse, mobile drawer/Escape, and horizontal-overflow checks at 390px. It saves AHS, facility-admin and clinical screenshots under `/tmp/ccu360-premium-*-desktop.png` and `*-mobile.png`. All fixture records and invitations are confined to the runner's owned disposable database; email delivery is disabled.
 
 Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run smoke:identity`, `npm run build`, then `npm run smoke:production`.
 
 This visual update introduces no additional environment variables or backend migration. The shared-role release requirements in `DOCUMENT_STUDIO.md`, including backend migration 0010 before web, still apply when releasing those pending changes together.
 
 Verified on 21 November 2026: 70 web tests passed; TypeScript and the optimized production build passed. ESLint reported no errors and one existing PostCSS configuration warning. The full real-browser/FastAPI suite passed dashboard layout and scrolling, form editing/publishing, reception, shared nursing access, clinical attestation, document exports, shifts, cross-tab identity boundaries, geofencing and realtime communication. Standalone production checks passed for authentication redirects, security headers, disabled demo endpoints, CSRF rejection and local assets.
+
+## December integration alignment
+
+The 4 December review adds a facility **Care operations** workspace with separate rota, workflow/integration, assistant-policy and Output360 views, replacing the unrelated controls previously appended to Departments & care teams. It retains the existing primary colours, supplied artwork, full-width shell and scoped workspace styling. Patient identity remains visible above the shared ledger tools, and collapsed tools mount only when first opened. See [WEB_INTEGRATION_REVIEW.md](WEB_INTEGRATION_REVIEW.md) for the real API and browser review scope and remaining acceptance limits.

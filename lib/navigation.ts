@@ -119,6 +119,11 @@ export function productionNavigationFor(role?: Role): NavigationItem[] {
         icon: "team",
       },
       {
+        href: "/dashboard/operations",
+        title: "Care operations",
+        icon: "settings",
+      },
+      {
         href: "/dashboard/templates",
         title: "Form Studio",
         icon: "form",

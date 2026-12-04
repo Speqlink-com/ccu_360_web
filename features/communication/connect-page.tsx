@@ -1,4 +1,6 @@
 "use client";
+import { ConsultationsPage } from "@/features/consultations/page";
+import { useIdentity } from "@/features/identity/queries";
 import { buttonClasses } from "@/lib/presentation";
 import { useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -40,6 +42,13 @@ const connectionLabels = {
   paused: "Connection paused",
 };
 export function ConnectPage() {
+  const [mode,setMode]=useState<"chat"|"consultations">("chat");
+  const identity=useIdentity().data!;
+  const clinical = identity.memberships.some(
+    (member) => member.organization_id === identity.organization_id &&
+      member.status === "active" && member.provider_status === "active" &&
+      member.role !== "provider_admin",
+  );
   const selected = useCommunicationUI((state) => state.selected);
   const select = useCommunicationUI((state) => state.select);
   const connection = useCommunicationUI((state) => state.connection);
@@ -51,6 +60,7 @@ export function ConnectPage() {
   const inbox = useCommunicationQuery(
     `conversations?offset=${offset}&limit=20`,
     conversationPage,
+    mode === "chat" || !clinical,
   );
   const rows = inbox.data?.items.filter(
     (item) =>
@@ -59,6 +69,17 @@ export function ConnectPage() {
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
+  const modeNavigation = clinical && (
+    <nav className="workspace-mode-nav" aria-label="Connect workspace">
+      <button type="button" aria-current={mode === "chat" ? "page" : undefined} onClick={() => setMode("chat")}>Team conversations</button>
+      <button type="button" aria-current={mode === "consultations" ? "page" : undefined} onClick={() => setMode("consultations")}>Consultations</button>
+    </nav>
+  );
+  if (mode === "consultations" && clinical) return <>
+    <Heading title="Connect 360" detail="Structured consultation requests and care-team responses." />
+    {modeNavigation}
+    <ConsultationsPage encounterId={encounter.success ? encounter.data : undefined} />
+  </>;
   return (
     <>
       <Heading
@@ -74,6 +95,7 @@ export function ConnectPage() {
           </div>
         }
       />
+      {modeNavigation}
       {encounter.success && (
         <div className="context-banner mb-5 flex items-center justify-between gap-5 rounded-[10px] bg-mint px-5 py-4 text-sm max-[760px]:flex-col max-[760px]:items-start">
           <span>

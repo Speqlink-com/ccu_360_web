@@ -1,4 +1,10 @@
 "use client";
+import { ModuleDisclosure } from "@/components/ui/module-disclosure";
+import { OutputReports } from "@/features/output360/panel";
+import { CoordinationAssistant } from "@/features/agent/panel";
+import { JourneyReviews } from "@/features/orchestration/reviews";
+import { ConsultationsPage } from "@/features/consultations/page";
+import { RequestTeamHandover } from "./shift-coverage";
 import dynamic from "next/dynamic";
 import {
   RepeatingTable,
@@ -679,9 +685,9 @@ function EntryCard({
                   ["table", "attachment", "link"].includes(f.type),
               ) ? (
                 <StructuredValue
-                  field={
-                    responsibility.section.fields.find((f) => f.key === key)!
-                  }
+                  field={responsibility.section.fields.find(
+                    (f) => f.key === key,
+                  )!}
                   value={item.value}
                   encounterId={data.encounter.id}
                 />
@@ -999,11 +1005,10 @@ export function EncounterPage({ id }: { id: string }) {
           />
         )}
       </div>
-      <CurrentDocument encounterId={id} org={org} />
       <Heading
         eyebrow="PATIENT JOURNEY RECORD"
         title={data.patient.display_name}
-        detail={`${data.patient.ccu360_number ? `CCU360 ${data.patient.ccu360_number} · ` : ""}IP ${data.patient.ip_number ?? data.patient.identifier} · ${data.encounter.unit}${data.encounter.bed ? ` · Bed ${data.encounter.bed}` : ""} · Started ${stamp(data.encounter.admitted_at)}`}
+        detail=""
         actions={
           <>
             <Status value={data.encounter.status} />
@@ -1028,6 +1033,22 @@ export function EncounterPage({ id }: { id: string }) {
           </>
         }
       />
+      <div className="journey-identity" role="group" aria-label="Patient identifiers">
+        <div><span>CCU360 number</span><strong>{data.patient.ccu360_number ?? "Not assigned"}</strong></div>
+        <div><span>Facility IP number</span><strong>{data.patient.ip_number ?? data.patient.identifier}</strong></div>
+        <div><span>Care location</span><strong>{data.encounter.unit}{data.encounter.bed ? ` · ${data.encounter.bed}` : ""}</strong></div>
+        <div><span>Journey started</span><strong>{stamp(data.encounter.admitted_at)}</strong></div>
+      </div>
+      {isActive && (
+        <RequestTeamHandover encounterId={id} roles={data.effective_roles} />
+      )}
+      <div className="journey-tools" aria-label="Patient journey tools">
+        <ModuleDisclosure title="Output360 reports" icon="outputs"><OutputReports encounterId={id} /></ModuleDisclosure>
+        <ModuleDisclosure title="Coordination assistant" icon="shield"><CoordinationAssistant encounterId={id} /></ModuleDisclosure>
+        <ModuleDisclosure title="Result review workflows" icon="form"><JourneyReviews encounterId={id} /></ModuleDisclosure>
+        <ModuleDisclosure title="Connect 360 consultations" icon="connect"><ConsultationsPage encounterId={id} /></ModuleDisclosure>
+      </div>
+      <CurrentDocument encounterId={id} org={org} />
       <Notice error={detail.error} />
       <div className="journey-version text-[13px] text-muted">
         Ledger version {data.encounter.version} · Form {data.template.name} v

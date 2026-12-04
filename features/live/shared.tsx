@@ -76,7 +76,7 @@ export function Panel({
     <section className="live-panel mb-6 min-w-0 rounded-[14px] border border-border bg-surface [&_p]:wrap-anywhere">
       <header className="live-panel-header">
         <div className="live-panel-title">
-          {icon && <span className="live-panel-icon"><Icon name={icon} size={19} outline /></span>}
+          {icon && <span className="live-panel-icon"><Icon name={icon} size={19} /></span>}
           <h2 className="text-xl leading-[inherit] tracking-[-.02em] text-navy">
             {title}
           </h2>
@@ -222,6 +222,7 @@ export function Field({
   placeholder?: string;
   autoComplete?: string;
   autoFocus?: boolean;
+  inputMode?: "numeric" | "tel" | "text" | "email" | "decimal" | "search" | "url" | "none";
 }) {
   const id = useId();
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -383,7 +384,7 @@ export function ActionButton({
       toast?.(successMessage);
     },
     onError: async (error) => {
-      if (error instanceof ApiError && error.status === 409)
+      if (error instanceof ApiError && (error.status === 409 || error.outcomeUnknown))
         await client.invalidateQueries({ queryKey: ["live", scope] });
     },
   });

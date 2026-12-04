@@ -73,8 +73,10 @@ const departmentDisplayCode = (code: string) =>
 function generateDepartmentCode(existing: Set<string>) {
   for (let attempt = 0; attempt < 20; attempt += 1) {
     const bytes = crypto.getRandomValues(new Uint8Array(4));
-    const suffix = Array.from(bytes, (byte) =>
-      departmentCodeCharacters[byte % departmentCodeCharacters.length],
+    const suffix = Array.from(
+      bytes,
+      (byte) =>
+        departmentCodeCharacters[byte % departmentCodeCharacters.length],
     ).join("");
     const code = `ccu_d${suffix.toLowerCase()}`;
     if (!existing.has(code)) return code;
@@ -93,12 +95,23 @@ function EditSurface({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="workforce-row-action" aria-label={`${label} for ${subtitle}`} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className="workforce-row-action"
+        aria-label={`${label} for ${subtitle}`}
+        onClick={() => setOpen(true)}
+      >
         <Icon name="settings" size={16} outline />
         {label}
       </button>
       {open && (
-        <SideDrawer title={label} subtitle={subtitle} eyebrow="CCU360 / CARE TEAMS" closeLabel={`Close ${label.toLowerCase()}`} onClose={() => setOpen(false)}>
+        <SideDrawer
+          title={label}
+          subtitle={subtitle}
+          eyebrow="CCU360 / CARE TEAMS"
+          closeLabel={`Close ${label.toLowerCase()}`}
+          onClose={() => setOpen(false)}
+        >
           {children}
         </SideDrawer>
       )}
@@ -167,9 +180,12 @@ export function WorkforcePage() {
     responsibilities.data?.pages.flatMap((p) => p.items) ?? [];
   const allRoles = roleChoices.data?.pages.flatMap((page) => page.items) ?? [];
   const allPeople = people.data?.pages.flatMap((page) => page.items) ?? [];
-  const allDepartments = deptChoices.data?.pages.flatMap((page) => page.items) ?? [];
+  const allDepartments =
+    deptChoices.data?.pages.flatMap((page) => page.items) ?? [];
   const randomizeDepartmentCode = () => {
-    const existing = new Set(allDepartments.map((item) => item.code.toLowerCase()));
+    const existing = new Set(
+      allDepartments.map((item) => item.code.toLowerCase()),
+    );
     if (departmentCode) existing.add(departmentCode);
     setDepartmentCode(generateDepartmentCode(existing));
   };
@@ -179,22 +195,68 @@ export function WorkforcePage() {
         eyebrow=""
         title="Departments & care teams"
         detail="Responsibility belongs to a shared team role. Enroll matching professions once or assign employees individually; each person’s work retains its own audit trail."
-        actions={<>
-          <button type="button" className="workforce-secondary-action" onClick={() => { randomizeDepartmentCode(); setCreatingDepartment(true); }}><Icon name="facilities" size={18} outline /> New department</button>
-          <button type="button" className="workforce-secondary-action" onClick={() => setCreatingAssignment(true)}><Icon name="addUser" size={18} outline /> Assign employee</button>
-          <button type="button" className="workforce-primary-action" onClick={() => setCreatingRole(true)}><Icon name="plus" size={18} outline /> Create care-team role</button>
-        </>}
+        actions={
+          <>
+            <button
+              type="button"
+              className="workforce-secondary-action"
+              onClick={() => {
+                randomizeDepartmentCode();
+                setCreatingDepartment(true);
+              }}
+            >
+              <Icon name="facilities" size={18} outline /> New department
+            </button>
+            <button
+              type="button"
+              className="workforce-secondary-action"
+              onClick={() => setCreatingAssignment(true)}
+            >
+              <Icon name="addUser" size={18} outline /> Assign employee
+            </button>
+            <button
+              type="button"
+              className="workforce-primary-action"
+              onClick={() => setCreatingRole(true)}
+            >
+              <Icon name="plus" size={18} outline /> Create care-team role
+            </button>
+          </>
+        }
       />
-      <div className="workforce-intro" aria-label="How care teams are organized">
-        <div><span>01 / STRUCTURE</span><strong>Departments</strong><p>Where clinical work belongs</p></div>
-        <div><span>02 / RESPONSIBILITY</span><strong>Care-team roles</strong><p>What each team can do</p></div>
-        <div><span>03 / COVERAGE</span><strong>Assignments</strong><p>Who is on the team, and when</p></div>
-        <div><span>04 / READINESS</span><strong>Availability</strong><p>Who can provide care today</p></div>
+      <div
+        className="workforce-intro"
+        aria-label="How care teams are organized"
+      >
+        <div>
+          <span>01 / STRUCTURE</span>
+          <strong>Departments</strong>
+          <p>Where clinical work belongs</p>
+        </div>
+        <div>
+          <span>02 / RESPONSIBILITY</span>
+          <strong>Care-team roles</strong>
+          <p>What each team can do</p>
+        </div>
+        <div>
+          <span>03 / COVERAGE</span>
+          <strong>Assignments</strong>
+          <p>Who is on the team, and when</p>
+        </div>
+        <div>
+          <span>04 / READINESS</span>
+          <strong>Availability</strong>
+          <p>Who can provide care today</p>
+        </div>
       </div>
       <ChoiceLoader query={professions} />
       <ChoiceLoader query={responsibilities} />
       <div className="workforce-grid workforce-top-grid">
-        <Panel title="Departments" icon="facilities" detail="Departments group care teams. Archiving one removes employee access through it while retaining the history.">
+        <Panel
+          title="Departments"
+          icon="facilities"
+          detail="Departments group care teams. Archiving one removes employee access through it while retaining the history."
+        >
           <QueryState query={departments} />
           {departments.data?.items.slice(0, workforcePageSize).map((item) => (
             <div
@@ -230,7 +292,10 @@ export function WorkforcePage() {
                     minLength={2}
                     maxLength={120}
                   />
-                  <p className="workforce-code-note">Department ID <strong>{departmentDisplayCode(item.code)}</strong></p>
+                  <p className="workforce-code-note">
+                    Department ID{" "}
+                    <strong>{departmentDisplayCode(item.code)}</strong>
+                  </p>
                   <Field
                     name="reason"
                     label="Change reason"
@@ -265,75 +330,254 @@ export function WorkforcePage() {
               </EditSurface>
             </div>
           ))}
-          {departments.data && !departments.data.items.length && <p className="workforce-empty">Create a department to give care teams a home.</p>}
+          {departments.data && !departments.data.items.length && (
+            <p className="workforce-empty">
+              Create a department to give care teams a home.
+            </p>
+          )}
           <Pager
             offset={departmentOffset}
-            count={Math.min(departments.data?.items.length ?? 0, workforcePageSize)}
+            count={Math.min(
+              departments.data?.items.length ?? 0,
+              workforcePageSize,
+            )}
             size={workforcePageSize}
-            hasMore={departments.data ? departments.data.items.length > workforcePageSize : undefined}
+            hasMore={
+              departments.data
+                ? departments.data.items.length > workforcePageSize
+                : undefined
+            }
             change={setDepartmentOffset}
           />
         </Panel>
-        <Panel title="Shared team roles" icon="team" detail="Shared roles include matching professions automatically. Individual roles use dated assignments." scroll>
+        <Panel
+          title="Shared team roles"
+          icon="team"
+          detail="Shared roles include matching professions automatically. Individual roles use dated assignments."
+          scroll
+        >
           <QueryState query={roles} />
           {roles.data?.items.slice(0, workforcePageSize).map((role) => (
-            <div className="live-list-row flex flex-wrap items-center justify-between gap-4 border-b border-border py-4" key={role.id}>
-              <div><strong>{role.name}</strong><p className="text-sm text-teal-dark">{role.membership_mode === "profession" ? "Applies to all matching employees" : "Uses individual dated assignments"}</p><p>{role.identity_roles.map((item) => memberLabels[item as MemberRole]).join(" · ")}</p><small>{role.capabilities.map((item) => capabilityLabels[item as keyof typeof capabilityLabels]).join(" · ")}</small></div>
+            <div
+              className="live-list-row flex flex-wrap items-center justify-between gap-4 border-b border-border py-4"
+              key={role.id}
+            >
+              <div>
+                <strong>{role.name}</strong>
+                <p className="text-sm text-teal-dark">
+                  {role.membership_mode === "profession"
+                    ? "Applies to all matching employees"
+                    : "Uses individual dated assignments"}
+                </p>
+                <p>
+                  {role.identity_roles
+                    .map((item) => memberLabels[item as MemberRole])
+                    .join(" · ")}
+                </p>
+                <small>
+                  {role.capabilities
+                    .map(
+                      (item) =>
+                        capabilityLabels[item as keyof typeof capabilityLabels],
+                    )
+                    .join(" · ")}
+                </small>
+              </div>
               <Status value={role.active ? "active" : "suspended"} />
               <EditSurface label="Edit role" subtitle={role.name}>
-                <ActionForm key={`${role.id}:${role.version}`} scope={org} path={`workforce/roles/${role.id}`} method="PATCH" label="Save care-team role" reset={false} body={(data) => ({ active: role.active, expected_version: role.version, name: value(data, "name"), code: value(data, "code"), capabilities: data.getAll("capabilities"), profession_ids: data.getAll("profession_ids"), responsibility_ids: data.getAll("responsibility_ids"), reason: value(data, "reason"), membership_mode: value(data, "membership_mode") })}>
-                  <Field name="membership_mode" label="Role membership" defaultValue={role.membership_mode}><option value="profession">All matching employees (shared profession role)</option><option value="individual">Individually assigned employees only</option></Field>
-                  <p className="mb-4 text-sm text-muted">Changing this applies immediately to matching employees and existing patient journeys using this role. Individual assignment history remains intact.</p>
-                  <Field name="name" label="Team role name" defaultValue={role.name} minLength={2} maxLength={120} />
-                  <Field name="code" label="Role code" defaultValue={role.code} pattern="[a-z][a-z0-9_]{1,39}" maxLength={40} />
-                  <AttributeChoices items={allProfessions} name="profession_ids" selected={role.profession_ids} />
-                  <AttributeChoices items={allResponsibilities} name="responsibility_ids" selected={role.responsibility_ids} />
-                  <fieldset className="option-grid"><legend>Responsibilities</legend>{capabilities.map((capability) => <label className="check-label" key={capability}><input type="checkbox" name="capabilities" value={capability} defaultChecked={role.capabilities.includes(capability)} />{capabilityLabels[capability]}</label>)}</fieldset>
-                  <Field name="reason" label="Change reason" minLength={3} maxLength={500} />
+                <ActionForm
+                  key={`${role.id}:${role.version}`}
+                  scope={org}
+                  path={`workforce/roles/${role.id}`}
+                  method="PATCH"
+                  label="Save care-team role"
+                  reset={false}
+                  body={(data) => ({
+                    active: role.active,
+                    expected_version: role.version,
+                    name: value(data, "name"),
+                    code: value(data, "code"),
+                    capabilities: data.getAll("capabilities"),
+                    profession_ids: data.getAll("profession_ids"),
+                    responsibility_ids: data.getAll("responsibility_ids"),
+                    reason: value(data, "reason"),
+                    membership_mode: value(data, "membership_mode"),
+                  })}
+                >
+                  <Field
+                    name="membership_mode"
+                    label="Role membership"
+                    defaultValue={role.membership_mode}
+                  >
+                    <option value="profession">
+                      All matching employees (shared profession role)
+                    </option>
+                    <option value="individual">
+                      Individually assigned employees only
+                    </option>
+                  </Field>
+                  <p className="mb-4 text-sm text-muted">
+                    Changing this applies immediately to matching employees and
+                    existing patient journeys using this role. Individual
+                    assignment history remains intact.
+                  </p>
+                  <Field
+                    name="name"
+                    label="Team role name"
+                    defaultValue={role.name}
+                    minLength={2}
+                    maxLength={120}
+                  />
+                  <Field
+                    name="code"
+                    label="Role code"
+                    defaultValue={role.code}
+                    pattern="[a-z][a-z0-9_]{1,39}"
+                    maxLength={40}
+                  />
+                  <AttributeChoices
+                    items={allProfessions}
+                    name="profession_ids"
+                    selected={role.profession_ids}
+                  />
+                  <AttributeChoices
+                    items={allResponsibilities}
+                    name="responsibility_ids"
+                    selected={role.responsibility_ids}
+                  />
+                  <fieldset className="option-grid">
+                    <legend>Responsibilities</legend>
+                    {capabilities.map((capability) => (
+                      <label className="check-label" key={capability}>
+                        <input
+                          type="checkbox"
+                          name="capabilities"
+                          value={capability}
+                          defaultChecked={role.capabilities.includes(
+                            capability,
+                          )}
+                        />
+                        {capabilityLabels[capability]}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <Field
+                    name="reason"
+                    label="Change reason"
+                    minLength={3}
+                    maxLength={500}
+                  />
                 </ActionForm>
-                <p className="mt-5 text-sm text-muted">Archive unused roles to preserve their assignments and documentation history.</p>
-                <ActionForm scope={org} path={`workforce/roles/${role.id}`} method="PATCH" label={role.active ? "Archive role" : "Restore role"} body={(data) => ({ active: !role.active, expected_version: role.version, reason: value(data, "reason") })}><Field name="reason" label="Reason" minLength={3} maxLength={500} /></ActionForm>
+                <p className="mt-5 text-sm text-muted">
+                  Archive unused roles to preserve their assignments and
+                  documentation history.
+                </p>
+                <ActionForm
+                  scope={org}
+                  path={`workforce/roles/${role.id}`}
+                  method="PATCH"
+                  label={role.active ? "Archive role" : "Restore role"}
+                  body={(data) => ({
+                    active: !role.active,
+                    expected_version: role.version,
+                    reason: value(data, "reason"),
+                  })}
+                >
+                  <Field
+                    name="reason"
+                    label="Reason"
+                    minLength={3}
+                    maxLength={500}
+                  />
+                </ActionForm>
               </EditSurface>
             </div>
           ))}
-          {roles.data && !roles.data.items.length && <p className="workforce-empty">Create a care-team role to define shared responsibilities.</p>}
-          <Pager offset={roleOffset} count={Math.min(roles.data?.items.length ?? 0, workforcePageSize)} size={workforcePageSize} hasMore={roles.data ? roles.data.items.length > workforcePageSize : undefined} change={setRoleOffset} />
+          {roles.data && !roles.data.items.length && (
+            <p className="workforce-empty">
+              Create a care-team role to define shared responsibilities.
+            </p>
+          )}
+          <Pager
+            offset={roleOffset}
+            count={Math.min(roles.data?.items.length ?? 0, workforcePageSize)}
+            size={workforcePageSize}
+            hasMore={
+              roles.data
+                ? roles.data.items.length > workforcePageSize
+                : undefined
+            }
+            change={setRoleOffset}
+          />
         </Panel>
       </div>
-      {creatingDepartment && <SideDrawer title="New department" subtitle="Create a home for a care team." eyebrow="CCU360 / DEPARTMENTS" closeLabel="Close department form" onClose={() => setCreatingDepartment(false)}>
-            <ActionForm
-              scope={org}
-              path="workforce/departments"
-              label="Create department"
-              onSuccess={() => { toast?.("Department created."); setCreatingDepartment(false); }}
-              disabled={!departmentCode}
-              body={(data) => ({
-                name: value(data, "name"),
-                code: departmentCode,
-              })}
-            >
-              <Field
-                name="name"
-                label="Department name"
-                minLength={2}
-                maxLength={120}
-              />
-              <div className="workforce-code-picker">
-                <span>Department ID</span>
-                <div>
-                  <output aria-live="polite">{departmentCode ? departmentDisplayCode(departmentCode) : "Unavailable"}</output>
-                  <button type="button" className="workforce-secondary-action" onClick={randomizeDepartmentCode}><Icon name="refresh" size={16} outline /> Randomize</button>
-                </div>
-                <small>Keep this ID or generate another before creating the department.</small>
+      {creatingDepartment && (
+        <SideDrawer
+          title="New department"
+          subtitle="Create a home for a care team."
+          eyebrow="CCU360 / DEPARTMENTS"
+          closeLabel="Close department form"
+          onClose={() => setCreatingDepartment(false)}
+        >
+          <ActionForm
+            scope={org}
+            path="workforce/departments"
+            label="Create department"
+            onSuccess={() => {
+              toast?.("Department created.");
+              setCreatingDepartment(false);
+            }}
+            disabled={!departmentCode}
+            body={(data) => ({
+              name: value(data, "name"),
+              code: departmentCode,
+            })}
+          >
+            <Field
+              name="name"
+              label="Department name"
+              minLength={2}
+              maxLength={120}
+            />
+            <div className="workforce-code-picker">
+              <span>Department ID</span>
+              <div>
+                <output aria-live="polite">
+                  {departmentCode
+                    ? departmentDisplayCode(departmentCode)
+                    : "Unavailable"}
+                </output>
+                <button
+                  type="button"
+                  className="workforce-secondary-action"
+                  onClick={randomizeDepartmentCode}
+                >
+                  <Icon name="refresh" size={16} outline /> Randomize
+                </button>
               </div>
-            </ActionForm>
-      </SideDrawer>}
-      {creatingRole && <SideDrawer title="Create a care-team role" subtitle="Define a shared responsibility for matching employees or an individual care team." eyebrow="CCU360 / CARE TEAMS" closeLabel="Close care-team form" onClose={() => setCreatingRole(false)}>
+              <small>
+                Keep this ID or generate another before creating the department.
+              </small>
+            </div>
+          </ActionForm>
+        </SideDrawer>
+      )}
+      {creatingRole && (
+        <SideDrawer
+          title="Create a care-team role"
+          subtitle="Define a shared responsibility for matching employees or an individual care team."
+          eyebrow="CCU360 / CARE TEAMS"
+          closeLabel="Close care-team form"
+          onClose={() => setCreatingRole(false)}
+        >
           <ActionForm
             scope={org}
             path="workforce/roles"
             label="Create team role"
-            onSuccess={() => { toast?.("Care-team role created."); setCreatingRole(false); }}
+            onSuccess={() => {
+              toast?.("Care-team role created.");
+              setCreatingRole(false);
+            }}
             body={(data) => ({
               department_id: value(data, "department_id"),
               name: value(data, "name"),
@@ -349,9 +593,15 @@ export function WorkforcePage() {
               name="department_id"
               label="Department"
               placeholder="Search departments"
-              options={(deptChoices.data?.pages.flatMap((page) => page.items) ?? [])
+              options={(
+                deptChoices.data?.pages.flatMap((page) => page.items) ?? []
+              )
                 .filter((item) => item.active)
-                .map((item) => ({ value: item.id, label: item.name, detail: departmentDisplayCode(item.code) }))}
+                .map((item) => ({
+                  value: item.id,
+                  label: item.name,
+                  detail: departmentDisplayCode(item.code),
+                }))}
             />
             <ChoiceLoader query={deptChoices} />
             <Field
@@ -420,14 +670,27 @@ export function WorkforcePage() {
               ))}
             </fieldset>
           </ActionForm>
-      </SideDrawer>}
-      {creatingAssignment && <SideDrawer title="Assign an employee" subtitle="Choose a care-team role and the dates of individual coverage." eyebrow="CCU360 / COVERAGE" closeLabel="Close assignment form" onClose={() => setCreatingAssignment(false)}>
-          <p className="facility-drawer-note">Use local date and time. Leave the end blank for ongoing coverage.</p>
+        </SideDrawer>
+      )}
+      {creatingAssignment && (
+        <SideDrawer
+          title="Assign an employee"
+          subtitle="Choose a care-team role and the dates of individual coverage."
+          eyebrow="CCU360 / COVERAGE"
+          closeLabel="Close assignment form"
+          onClose={() => setCreatingAssignment(false)}
+        >
+          <p className="facility-drawer-note">
+            Use local date and time. Leave the end blank for ongoing coverage.
+          </p>
           <ActionForm
             scope={org}
             path="workforce/assignments"
             label="Create assignment"
-            onSuccess={() => { toast?.("Employee assigned to care team."); setCreatingAssignment(false); }}
+            onSuccess={() => {
+              toast?.("Employee assigned to care team.");
+              setCreatingAssignment(false);
+            }}
             body={(data) => ({
               membership_id: value(data, "membership_id"),
               role_id: value(data, "role_id"),
@@ -442,8 +705,15 @@ export function WorkforcePage() {
               label="Employee"
               placeholder="Search active employees"
               options={allPeople
-                .filter((item) => item.status === "active" && item.role !== "provider_admin")
-                .map((item) => ({ value: item.id, label: item.display_name, detail: memberLabels[item.role] }))}
+                .filter(
+                  (item) =>
+                    item.status === "active" && item.role !== "provider_admin",
+                )
+                .map((item) => ({
+                  value: item.id,
+                  label: item.display_name,
+                  detail: memberLabels[item.role],
+                }))}
             />
             <ChoiceLoader query={people} />
             <SearchSelect
@@ -452,7 +722,11 @@ export function WorkforcePage() {
               placeholder="Search care-team roles"
               options={allRoles
                 .filter((item) => item.active)
-                .map((item) => ({ value: item.id, label: item.name, detail: item.code }))}
+                .map((item) => ({
+                  value: item.id,
+                  label: item.name,
+                  detail: item.code,
+                }))}
             />
             <ChoiceLoader query={roleChoices} />
             <Field name="starts_at" label="Starts at" type="datetime-local" />
@@ -463,9 +737,14 @@ export function WorkforcePage() {
               required={false}
             />
           </ActionForm>
-      </SideDrawer>}
+        </SideDrawer>
+      )}
       <div className="workforce-grid workforce-bottom-grid">
-        <Panel title="Dated assignments" icon="clock" detail="Individual assignments have a start date and optional end date. Shared profession eligibility is separate.">
+        <Panel
+          title="Dated assignments"
+          icon="clock"
+          detail="Individual assignments have a start date and optional end date. Shared profession eligibility is separate."
+        >
           <QueryState query={assignments} />
           {assignments.data?.items.slice(0, workforcePageSize).map((item) => (
             <div
@@ -484,10 +763,18 @@ export function WorkforcePage() {
                 <small>
                   {stamp(item.starts_at)} –{" "}
                   {item.ends_at ? stamp(item.ends_at) : "ongoing"} ·{" "}
-                  <Status value={item.effective_status ?? (item.active ? "date review required" : "inactive")} />
+                  <Status
+                    value={
+                      item.effective_status ??
+                      (item.active ? "date review required" : "inactive")
+                    }
+                  />
                 </small>
               </div>
-              <EditSurface label="Edit assignment" subtitle="Adjust this person’s coverage window.">
+              <EditSurface
+                label="Edit assignment"
+                subtitle="Adjust this person’s coverage window."
+              >
                 <ActionForm
                   scope={org}
                   path={`workforce/assignments/${item.id}`}
@@ -556,151 +843,185 @@ export function WorkforcePage() {
               </EditSurface>
             </div>
           ))}
-          {assignments.data && !assignments.data.items.length && <p className="workforce-empty">No individual assignments yet. Shared roles may still cover matching professions.</p>}
+          {assignments.data && !assignments.data.items.length && (
+            <p className="workforce-empty">
+              No individual assignments yet. Shared roles may still cover
+              matching professions.
+            </p>
+          )}
           <Pager
             offset={assignmentOffset}
-            count={Math.min(assignments.data?.items.length ?? 0, workforcePageSize)}
+            count={Math.min(
+              assignments.data?.items.length ?? 0,
+              workforcePageSize,
+            )}
             size={workforcePageSize}
-            hasMore={assignments.data ? assignments.data.items.length > workforcePageSize : undefined}
+            hasMore={
+              assignments.data
+                ? assignments.data.items.length > workforcePageSize
+                : undefined
+            }
             change={setAssignmentOffset}
           />
         </Panel>
-      <Panel
-        title="Staff availability"
-        icon="profile"
-        detail="Absence or retirement removes effective coverage immediately. Existing notes retain the original author and duty evidence."
-      >
-        <QueryState query={staff} />
-        {staff.data?.items.slice(0, workforcePageSize).map((item) => (
-          <div
-            className="live-list-row flex flex-wrap items-center justify-between gap-4 border-b border-border py-4"
-            key={item.membership_id}
-          >
-            <div>
-              <strong>{item.display_name}</strong>
-              <small>{item.email}</small>
-              <p className="text-sm text-muted">
-                {item.profession_name ?? memberLabels[item.role as MemberRole]}
-              </p>
-              <Status value={item.availability} />
-            </div>
-            {item.role !== "provider_admin" && (
-              <EditSurface label="Profession & team" subtitle={item.display_name}>
+        <Panel
+          title="Staff availability"
+          icon="profile"
+          detail="Absence or retirement removes effective coverage immediately. Existing notes retain the original author and duty evidence."
+        >
+          <QueryState query={staff} />
+          {staff.data?.items.slice(0, workforcePageSize).map((item) => (
+            <div
+              className="live-list-row flex flex-wrap items-center justify-between gap-4 border-b border-border py-4"
+              key={item.membership_id}
+            >
+              <div>
+                <strong>{item.display_name}</strong>
+                <small>{item.email}</small>
+                <p className="text-sm text-muted">
+                  {item.profession_name ??
+                    memberLabels[item.role as MemberRole]}
+                </p>
+                <Status value={item.availability} />
+              </div>
+              {item.role !== "provider_admin" && (
+                <EditSurface
+                  label="Profession & team"
+                  subtitle={item.display_name}
+                >
+                  <ActionForm
+                    scope={org}
+                    path={`workforce/staff/${item.membership_id}/profession`}
+                    method="PUT"
+                    label="Set employee profession"
+                    body={(data) => ({
+                      profession_id: value(data, "profession_id"),
+                      expected_version: item.designation_version,
+                      reason: value(data, "reason"),
+                    })}
+                  >
+                    <SearchSelect
+                      name="profession_id"
+                      label="Facility profession"
+                      placeholder="Search professions"
+                      defaultValue={item.profession_id ?? ""}
+                      options={allProfessions
+                        .filter((p) => p.active && p.base_role === item.role)
+                        .map((p) => ({
+                          value: p.id,
+                          label: p.name,
+                          detail: p.code,
+                        }))}
+                    />
+                    <Field
+                      name="reason"
+                      label="Designation reason"
+                      minLength={3}
+                      maxLength={500}
+                    />
+                  </ActionForm>
+                  <ActionForm
+                    scope={org}
+                    path="workforce/assignments"
+                    label="Assign employee to team"
+                    body={(data) => ({
+                      membership_id: item.membership_id,
+                      role_id: value(data, "role_id"),
+                      starts_at: new Date(
+                        value(data, "starts_at"),
+                      ).toISOString(),
+                      ends_at: value(data, "ends_at")
+                        ? new Date(value(data, "ends_at")).toISOString()
+                        : null,
+                    })}
+                  >
+                    <SearchSelect
+                      name="role_id"
+                      label="Compatible care-team role"
+                      placeholder="Search compatible roles"
+                      options={allRoles
+                        .filter(
+                          (r) =>
+                            r.active &&
+                            r.identity_roles.includes(item.role) &&
+                            (!r.profession_ids.length ||
+                              (item.profession_id
+                                ? r.profession_ids.includes(item.profession_id)
+                                : allProfessions.some(
+                                    (p) =>
+                                      p.code === item.role &&
+                                      r.profession_ids.includes(p.id),
+                                  ))),
+                        )
+                        .map((r) => ({
+                          value: r.id,
+                          label: r.name,
+                          detail: r.code,
+                        }))}
+                    />
+                    <Field
+                      name="starts_at"
+                      label="Assignment starts"
+                      type="datetime-local"
+                      defaultValue={localInputTime(new Date().toISOString())}
+                    />
+                    <Field
+                      name="ends_at"
+                      label="Assignment ends (optional)"
+                      type="datetime-local"
+                      required={false}
+                    />
+                  </ActionForm>
+                </EditSurface>
+              )}
+              <EditSurface label="Availability" subtitle={item.display_name}>
                 <ActionForm
                   scope={org}
-                  path={`workforce/staff/${item.membership_id}/profession`}
+                  path={`workforce/staff/${item.membership_id}/availability`}
                   method="PUT"
-                  label="Set employee profession"
+                  label="Update availability"
                   body={(data) => ({
-                    profession_id: value(data, "profession_id"),
-                    expected_version: item.designation_version,
+                    availability: value(data, "availability"),
+                    expected_version: item.version,
                     reason: value(data, "reason"),
                   })}
                 >
-                  <SearchSelect
-                    name="profession_id"
-                    label="Facility profession"
-                    placeholder="Search professions"
-                    defaultValue={item.profession_id ?? ""}
-                    options={allProfessions
-                      .filter((p) => p.active && p.base_role === item.role)
-                      .map((p) => ({ value: p.id, label: p.name, detail: p.code }))}
-                  />
+                  <Field
+                    name="availability"
+                    label="Availability"
+                    defaultValue={item.availability}
+                  >
+                    <option value="available">Available</option>
+                    <option value="absent">Absent</option>
+                    <option value="retired">Retired</option>
+                  </Field>
                   <Field
                     name="reason"
-                    label="Designation reason"
+                    label="Reason"
                     minLength={3}
                     maxLength={500}
                   />
                 </ActionForm>
-                <ActionForm
-                  scope={org}
-                  path="workforce/assignments"
-                  label="Assign employee to team"
-                  body={(data) => ({
-                    membership_id: item.membership_id,
-                    role_id: value(data, "role_id"),
-                    starts_at: new Date(value(data, "starts_at")).toISOString(),
-                    ends_at: value(data, "ends_at")
-                      ? new Date(value(data, "ends_at")).toISOString()
-                      : null,
-                  })}
-                >
-                  <SearchSelect
-                    name="role_id"
-                    label="Compatible care-team role"
-                    placeholder="Search compatible roles"
-                    options={allRoles
-                      .filter(
-                        (r) =>
-                          r.active &&
-                          r.identity_roles.includes(item.role) &&
-                          (!r.profession_ids.length ||
-                            (item.profession_id
-                              ? r.profession_ids.includes(item.profession_id)
-                              : allProfessions.some(
-                                  (p) =>
-                                    p.code === item.role &&
-                                    r.profession_ids.includes(p.id),
-                                ))),
-                      )
-                      .map((r) => ({ value: r.id, label: r.name, detail: r.code }))}
-                  />
-                  <Field
-                    name="starts_at"
-                    label="Assignment starts"
-                    type="datetime-local"
-                    defaultValue={localInputTime(new Date().toISOString())}
-                  />
-                  <Field
-                    name="ends_at"
-                    label="Assignment ends (optional)"
-                    type="datetime-local"
-                    required={false}
-                  />
-                </ActionForm>
               </EditSurface>
-            )}
-            <EditSurface label="Availability" subtitle={item.display_name}>
-              <ActionForm
-                scope={org}
-                path={`workforce/staff/${item.membership_id}/availability`}
-                method="PUT"
-                label="Update availability"
-                body={(data) => ({
-                  availability: value(data, "availability"),
-                  expected_version: item.version,
-                  reason: value(data, "reason"),
-                })}
-              >
-                <Field
-                  name="availability"
-                  label="Availability"
-                  defaultValue={item.availability}
-                >
-                  <option value="available">Available</option>
-                  <option value="absent">Absent</option>
-                  <option value="retired">Retired</option>
-                </Field>
-                <Field
-                  name="reason"
-                  label="Reason"
-                  minLength={3}
-                  maxLength={500}
-                />
-              </ActionForm>
-            </EditSurface>
-          </div>
-        ))}
-        {staff.data && !staff.data.items.length && <p className="workforce-empty">Employees appear here after they join the facility.</p>}
-        <Pager
-          offset={staffOffset}
-          count={Math.min(staff.data?.items.length ?? 0, workforcePageSize)}
-          size={workforcePageSize}
-          hasMore={staff.data ? staff.data.items.length > workforcePageSize : undefined}
-          change={setStaffOffset}
-        />
-      </Panel>
+            </div>
+          ))}
+          {staff.data && !staff.data.items.length && (
+            <p className="workforce-empty">
+              Employees appear here after they join the facility.
+            </p>
+          )}
+          <Pager
+            offset={staffOffset}
+            count={Math.min(staff.data?.items.length ?? 0, workforcePageSize)}
+            size={workforcePageSize}
+            hasMore={
+              staff.data
+                ? staff.data.items.length > workforcePageSize
+                : undefined
+            }
+            change={setStaffOffset}
+          />
+        </Panel>
       </div>
       <VocabularyPanel org={org} />
     </div>

@@ -1501,14 +1501,12 @@
 .account-settings-grid {
   display: grid;
   grid-template-columns: minmax(0, .93fr) minmax(0, 1.07fr);
-  grid-template-rows: auto auto;
-  align-items: stretch;
+  align-items: start;
   gap: 20px;
 }
 .account-settings-column {
-  display: grid;
-  grid-row: span 2;
-  grid-template-rows: subgrid;
+  display: flex;
+  flex-direction: column;
   gap: 20px;
   min-width: 0;
 }
@@ -3501,4 +3499,121 @@
   .clinical-queue-page .queue-table td small { text-align: right; }
   .clinical-queue-page .queue-table td > div,
   .clinical-patients-page .patient-table-wrap .live-table td > div { min-width: 0; }
+}
+
+/* Rota controls need form spacing inside the workforce directory's table panels. */
+.workspace .workforce-page .workforce-phase2 .live-panel-body {
+  padding: 20px;
+}
+
+/* Care operations uses the same full-width, raised-card language as the dashboard. */
+.operations-navigation {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 26px;
+}
+.operations-navigation a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 78px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid #c4d6dd;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--workspace-shadow);
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.operations-navigation a:hover { border-color: var(--teal); transform: translateY(-1px); }
+.operations-navigation a[aria-current="page"] { border-color: var(--teal-dark); background: linear-gradient(120deg, var(--teal-dark), #105162); color: #fff; box-shadow: var(--workspace-shadow-raised); }
+.operations-icon { display: grid; place-items: center; flex: 0 0 42px; height: 42px; border: 1px solid #c5ded8; border-radius: 10px; background: #fff; }
+.operations-section-heading { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
+.operations-section-heading h2 { color: var(--navy); font-size: 20px; font-weight: 700; letter-spacing: -.025em; }
+.operations-section-line { width: 5px; align-self: stretch; border-radius: 3px; background: var(--teal); }
+.operations-integration-grid, .operations-report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 24px; }
+.operations-integration-grid > .live-panel, .operations-report-grid > .live-panel { margin-bottom: 0; }
+.operations-page .live-panel { box-shadow: var(--workspace-shadow); }
+.operations-page .live-panel-header { background: linear-gradient(110deg, #edf5f5, #fff); border-bottom: 1px solid #cbdcde; }
+.operations-page .live-panel-title h2 { font-size: 18px; font-weight: 650; }
+.operations-page .live-panel-body { padding: 22px; font-size: 15px; }
+.operations-page .live-field > label { font-size: 14px; }
+.operations-page .live-field :is(input, select, textarea) { font-size: 15px; min-width: 0; }
+.operations-page .live-form fieldset { min-width: 0; }
+.operations-page .live-panel-body :is(.btn-primary, .btn-secondary) { min-height: 40px; }
+.operations-page .live-panel-body > details > summary { min-height: 40px; padding: 9px 0; color: var(--teal-dark); }
+.operations-page .live-panel-body :is(article, .rounded-xl) { overflow-wrap: anywhere; }
+
+.journey-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; margin-bottom: 24px; }
+.module-disclosure { min-width: 0; border: 1px solid #c4d6dd; border-radius: 12px; background: #fff; box-shadow: var(--workspace-shadow); }
+.module-disclosure > summary { display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 12px 17px; color: var(--navy); font-size: 15px; font-weight: 650; cursor: pointer; list-style: none; }
+.module-disclosure > summary::-webkit-details-marker { display: none; }
+.module-disclosure-icon { display: grid; place-items: center; flex: 0 0 38px; height: 38px; border-radius: 9px; background: #e8f4f1; }
+.module-disclosure-chevron { margin-left: auto; flex-shrink: 0; color: var(--teal-dark); }
+.module-disclosure[open] { grid-column: 1 / -1; border-color: var(--teal); }
+.module-disclosure[open] > summary { border-bottom: 1px solid #cddfdc; }
+.module-disclosure[open] .module-disclosure-chevron { transform: rotate(180deg); }
+.module-disclosure-body { min-width: 0; padding: 20px; }
+.module-disclosure-body > .live-panel { margin-bottom: 0; box-shadow: none; }
+.workspace-mode-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; padding: 5px; width: fit-content; max-width: 100%; border: 1px solid #c4d6dd; border-radius: 12px; background: #fff; box-shadow: var(--workspace-shadow); }
+.workspace-mode-nav button { min-height: 42px; border: 0; border-radius: 8px; padding: 10px 18px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 650; cursor: pointer; }
+.workspace-mode-nav button[aria-current="page"] { color: #fff; background: var(--teal-dark); }
+.workspace-mode-nav button:hover:not([aria-current]) { background: var(--workspace-accent-hover); color: var(--teal-dark); }
+@media (max-width: 1200px) {
+  .operations-navigation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .operations-integration-grid, .operations-report-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .operations-navigation { gap: 9px; }
+  .operations-navigation a { flex-direction: column; align-items: flex-start; padding: 13px; font-size: 13px; }
+  .operations-page .live-panel-body, .module-disclosure-body { padding: 16px; }
+  .operations-page .grid.grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
+  .journey-tools { grid-template-columns: minmax(0, 1fr); }
+  .module-disclosure > summary { font-size: 14px; padding: 12px; }
+  .workspace-mode-nav { width: 100%; }
+  .workspace-mode-nav button { flex: 1; padding: 10px; }
+}
+
+.journey-identity { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: -7px 0 24px; overflow: hidden; border: 1px solid #c4d6dd; border-radius: 12px; background: #cddfdc; box-shadow: var(--workspace-shadow); }
+.journey-identity > div { min-width: 0; padding: 17px 20px; background: #fff; }
+.journey-identity > div:first-child { background: var(--workspace-accent-tint); }
+.journey-identity span { display: block; margin-bottom: 7px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .055em; text-transform: uppercase; }
+.journey-identity strong { color: var(--navy); font-size: 16px; font-weight: 650; overflow-wrap: anywhere; }
+.operations-page [role="region"][tabindex="0"]:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+@media (max-width: 1000px) { .journey-identity { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .journey-identity > div { padding: 13px; } .journey-identity strong { font-size: 14px; } }
+
+/* Keep module headers compact and aligned with the dashboard's supplied icon tiles. */
+.operations-page .live-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.operations-page .live-panel-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #c6ddd9;
+  border-radius: 9px;
+  background: #fff;
+}
+.operations-page .live-panel-title h2 { overflow-wrap: anywhere; }
+.operations-empty { padding: 14px 0; color: var(--muted); font-size: 14px; }
+.operations-page .workforce-phase2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+}
+.operations-page .workforce-phase2 > .live-panel { margin-bottom: 0; }
+.operations-page .workforce-phase2 > .live-panel:last-of-type { grid-column: 1 / -1; }
+@media (max-width: 1200px) {
+  .operations-page .workforce-phase2 { grid-template-columns: minmax(0, 1fr); }
 }

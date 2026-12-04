@@ -110,7 +110,9 @@ export async function apiRequest<T>(
         "/api/v1/journey/reception/arrivals/search",
         "/api/v1/journey/patients/search",
         "/api/v1/journey/patients/directory",
-      ]).has(path));
+        "/api/v1/workforce/rota/resolve",
+      ]).has(path) ||
+      (init.method === "POST" && /^\/api\/v1\/workforce\/rota\/drafts\/[0-9a-f-]{36}\/preview$/.test(path)));
   return withRequestDeadline(async (signal) => {
     const checkCancellation = () => {
       if (options.signal?.aborted)

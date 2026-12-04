@@ -36,6 +36,7 @@ export default async function Page({
         "administrators",
         "employees",
         "workforce",
+        "operations",
         "templates",
         "patients",
         "queue",

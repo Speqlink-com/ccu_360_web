@@ -5,12 +5,12 @@ export async function checkDashboard(page: Page, base: string, role: string) {
   const originalViewport = page.viewportSize();
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.goto(base + "/dashboard");
-  await page.getByRole("heading", { name: /^Welcome,/ }).waitFor();
+  await page.getByRole("heading", { name: /^Good (?:morning|afternoon|evening),/ }).waitFor();
   await page
-    .getByRole("button", { name: "Refresh dashboard", exact: true })
+    .getByRole("button", { name: "Refresh", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Refresh dashboard", exact: true }),
+    page.getByRole("button", { name: "Refresh", exact: true }),
   ).toBeEnabled();
   const snapshot = page.getByRole("region", {
     name: "Workspace snapshot",
@@ -41,19 +41,15 @@ export async function checkDashboard(page: Page, base: string, role: string) {
       name: "Facility network preview",
       exact: true,
     });
-    await expect
-      .poll(() =>
-        facilityRegion.evaluate((n) => n.scrollHeight > n.clientHeight),
-      )
-      .toBe(true);
+    // The overview is a bounded five-record preview. Its full directory scrolls
+    // independently; do not require fake overflow when all five rows fit.
+    await expect(facilityRegion.locator(".dashboard-list-row")).toHaveCount(5);
     await facilityRegion.focus();
-    await page.keyboard.press("End");
-    await expect
-      .poll(() => facilityRegion.evaluate((n) => n.scrollTop))
-      .toBeGreaterThan(0);
-    await facilityRegion.evaluate((n) => {
-      n.scrollTop = 0;
-    });
+    if (await facilityRegion.evaluate((node) => node.scrollHeight > node.clientHeight)) {
+      await page.keyboard.press("End");
+      await expect.poll(() => facilityRegion.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+      await facilityRegion.evaluate((node) => { node.scrollTop = 0; });
+    }
   }
   await page.evaluate(() => {
     (document.activeElement as HTMLElement | null)?.blur();
@@ -100,6 +96,6 @@ export async function checkDashboard(page: Page, base: string, role: string) {
   await expect(regions.first()).toBeVisible();
   if (originalViewport) await page.setViewportSize(originalViewport);
   console.log(
-    `PASS ${role} dashboard: real previews, supplied icons, desktop/mobile layout, navigation and component scrolling`,
+    `PASS ${role} dashboard: real previews, supplied icons, desktop/mobile layout, navigation and bounded keyboard-accessible previews`,
   );
 }

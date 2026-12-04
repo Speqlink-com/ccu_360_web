@@ -66,7 +66,7 @@ export function useLiveMutation<T>(
       await client.invalidateQueries({ queryKey: ["live", scope] });
     },
     onError: async (error) => {
-      if ("status" in error && error.status === 409)
+      if (error instanceof ApiError && (error.status === 409 || error.outcomeUnknown))
         await client.invalidateQueries({ queryKey: ["live", scope] });
     },
   });

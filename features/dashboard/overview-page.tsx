@@ -609,6 +609,12 @@ export function OverviewPage() {
                 caption="Care roles & responsibilities"
               />
               <Shortcut
+                href="/dashboard/operations"
+                title="Care operations"
+                icon="settings"
+                caption="Rota, workflows & reporting"
+              />
+              <Shortcut
                 href="/dashboard/templates"
                 title="Form Studio"
                 icon="form"
