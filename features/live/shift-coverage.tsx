@@ -174,7 +174,7 @@ export function RequestTeamHandover({
         scope={org}
         path={`workforce/cases/${encounterId}/handovers`}
         label="Request handover"
-        successMessage="Incoming employee notified in their handover inbox."
+        successMessage="Incoming staff notified in their handover inbox."
         onSuccess={() => setClientId(crypto.randomUUID())}
         body={(data) => ({
           client_id: clientId,
@@ -182,8 +182,8 @@ export function RequestTeamHandover({
           role_id: value(data, "role_id"),
         })}
       >
-        <Field name="incoming_id" label="Incoming employee">
-          <option value="">Select employee</option>
+        <Field name="incoming_id" label="Incoming staff">
+          <option value="">Select staff</option>
           {items.map((p) => (
             <option key={p.membership_id} value={p.membership_id}>
               {p.display_name} · {p.profession}
@@ -202,12 +202,12 @@ export function RequestTeamHandover({
       </ActionForm>
       {managerRoles.length > 0 && (
         <section className="border-t border-border mt-5 pt-4 space-y-3">
-          <h3>Responsible employee</h3>
+          <h3>Responsible staff</h3>
           <QueryState query={responsible} />
           {responsible.data?.items.map((row) => (
             <p key={row.id}>
               {items.find((p) => p.membership_id === row.membership_id)
-                ?.display_name ?? "Assigned employee"}{" "}
+                ?.display_name ?? "Assigned staff"}{" "}
               · {roles.find((r) => r.id === row.role_id)?.name ?? "Care team"} ·
               until {stamp(row.ends_at)}
             </p>
@@ -225,8 +225,8 @@ export function RequestTeamHandover({
               reason: value(data, "reason"),
             })}
           >
-            <Field name="membership_id" label="Responsible employee">
-              <option value="">Select employee</option>
+            <Field name="membership_id" label="Responsible staff">
+              <option value="">Select staff</option>
               {items.map((p) => (
                 <option key={p.membership_id} value={p.membership_id}>
                   {p.display_name}

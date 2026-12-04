@@ -113,7 +113,7 @@ export function TemplatePreview({
                 ))}
               </div>
               <p className="mt-5 border-t border-border pt-3 text-xs text-muted">
-                Accountability · Actual employee, professional role, recording
+                Accountability · Actual staff, professional role, recording
                 time and any required attestation appear on the saved record.
               </p>
             </section>
@@ -121,7 +121,7 @@ export function TemplatePreview({
         {!stage.sections.some((section) => section.enabled) && (
           <p className="rounded-lg bg-white p-5">
             No section in this stage. Empty stages do not appear in the
-            employee’s ledger.
+            staff’s ledger.
           </p>
         )}
       </div>

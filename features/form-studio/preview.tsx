@@ -137,7 +137,7 @@ export function FormPreview({
                       </div>
                       {section.attestation_required && (
                         <p className="studio-signoff">
-                          Employee sign-off is requested in the authenticated
+                          Staff sign-off is requested in the authenticated
                           patient journey.
                         </p>
                       )}

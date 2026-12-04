@@ -164,7 +164,7 @@ export function ArrivalForm({
           <p className="mb-4 text-sm text-amber-800">
             No published intake form matches your current roles yet. Your
             facility administrator can apply a reception role to all matching
-            employees, or give you an individual assignment, and select that
+            staff, or give you an individual assignment, and select that
             role as an intake team on the form. You can record this arrival and
             attach the approved form later.
           </p>

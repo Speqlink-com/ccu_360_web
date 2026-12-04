@@ -58,7 +58,7 @@ export const descriptions: Record<string, string> = {
   consultation_version_or_state_conflict: "This consultation changed or the selected step is unavailable. Reload it and review its current state.",
   consultation_idempotency_conflict: "This request was already used with different details. Reload the consultation before continuing.",
   consultation_eta_must_be_future: "Set a future review ETA within the next seven days.",
-  consultation_recipient_not_on_current_duty: "Choose an eligible employee from current rota coverage.",
+  consultation_recipient_not_on_current_duty: "Choose an eligible staff member from current rota coverage.",
   consultation_actions_must_be_completed: "Complete the linked actions first, or record that no action is required when none are linked.",
   consultation_evidence_integrity_failed: "The consultation history could not be verified. Contact support before continuing.",
   notification_preferences_changed: "Your notification choices changed in another session. Reload them before saving.",
@@ -66,8 +66,8 @@ export const descriptions: Record<string, string> = {
   sms_consent_required: "Confirm that you agree to receive operational SMS for this facility.",
   rota_import_disabled: "Rota import is awaiting server activation.",
   rota_publishing_disabled: "Rota publication is awaiting server activation.",
-  current_eligible_care_team_required: "Choose an available employee with current access to the selected care-team role.",
-  responsible_assignment_interval_conflict: "This care team already has a responsible employee during that interval.",
+  current_eligible_care_team_required: "Choose an available staff member with current access to the selected care-team role.",
+  responsible_assignment_interval_conflict: "This care team already has a responsible staff member during that interval.",
   sms_verification_unavailable: "SMS verification is not configured yet. Your account and email remain available.",
   phone_verification_invalid_or_expired: "This code is incorrect, expired, or has not been sent yet. Check the SMS and try again, or request a new code.",
   phone_country_not_allowed: "This phone's country code is not supported by your messaging configuration.",
@@ -75,10 +75,10 @@ export const descriptions: Record<string, string> = {
   rota_draft_version_conflict: "This rota changed or was archived. Reload it before saving.",
   rota_head_version_conflict: "Another rota was published. Review the current version before publishing.",
   rota_import_preview_changed: "The file or rota changed after preview. Preview it again before importing.",
-  rota_active_facility_members_required: "Choose active employees from this facility, including specialty members.",
+  rota_active_facility_members_required: "Choose active staff from this facility, including specialty members.",
   rota_active_care_team_required: "Choose active care-team roles and departments.",
-  rota_role_department_or_profession_mismatch: "A duty's employee, department and care-team role do not match.",
-  rota_profession_qualification_required: "An employee does not have the profession required by this care-team role.",
+  rota_role_department_or_profession_mismatch: "A duty's staff member, department and care-team role do not match.",
+  rota_profession_qualification_required: "A staff member does not have the profession required by this care-team role.",
   rota_duty_required: "Add duty intervals before publishing this rota.",
   import_headers_invalid: "The file headers must match the rota CSV template exactly.",
   import_size_invalid: "Choose a CSV or XLSX file no larger than 2 MB.",
@@ -86,7 +86,7 @@ export const descriptions: Record<string, string> = {
   xlsx_single_sheet_required: "Use an XLSX workbook with one worksheet.",
   notification_policy_version_conflict: "This notification policy changed. Reload it before saving.",
   handover_expired_or_encounter_closed: "This handover expired or the patient journey is closed.",
-  handover_incoming_team_required: "Only the designated incoming employee with current care-team access can acknowledge this handover.",
+  handover_incoming_team_required: "Only the designated incoming staff member with current care-team access can acknowledge this handover.",
   section_claimed_by_another_employee:
     "A colleague is handling this section. Open the team queue to review or take over with a handover reason.",
   start_shift_before_claiming:
@@ -103,9 +103,9 @@ export const descriptions: Record<string, string> = {
     "This section is already open. Refresh the queue to see its current status.",
   claim_owner_required: "Claim this section before marking it complete.",
   claim_owner_or_care_manager_required:
-    "Only the employee handling this section or a care manager may release it.",
+    "Only the staff member handling this section or a care manager may release it.",
   active_care_team_assignment_required:
-    "Ask your facility administrator to enroll you in a shared care-team role or give you a current individual assignment. Linking a role to a form does not enroll employees in that role.",
+    "Ask your facility administrator to enroll you in a shared care-team role or give you a current individual assignment. Linking a role to a form does not enroll staff in that role.",
   care_team_assignment_expired:
     "Your individual care-team assignment has expired. Ask your facility administrator to renew its dates or use a shared profession role for ongoing team access.",
   care_team_assignment_not_started:
@@ -146,7 +146,7 @@ export const descriptions: Record<string, string> = {
   patient_ip_number_exists:
     "This IP number is already assigned or retained as a previous number. Search for the existing patient before registering or correcting a profile.",
   reception_workspace_required:
-    "This workspace is for reception employees. Use Patient journeys for your clinical team’s work.",
+    "This workspace is for reception staff. Use Patient journeys for your clinical team’s work.",
   patient_profile_not_found:
     "This patient profile is unavailable in the selected facility. Return to the directory and search again.",
   possible_patient_duplicate_review_required:
@@ -196,13 +196,13 @@ export const descriptions: Record<string, string> = {
   active_profession_required: "Choose an active facility profession.",
   active_responsibility_required: "Choose an active facility responsibility.",
   profession_must_match_employee_identity_category:
-    "Choose a profession matching the employee’s identity category. Change the employee’s identity role first if their job has changed.",
+    "Choose a profession matching the staff member’s identity category. Change the staff member’s identity role first if their job has changed.",
   audit_roles_are_read_only:
     "Audit teams may read and export covered records. Choose a clinical or reception category for writing responsibilities.",
   staff_unavailable:
     "Your availability or profession is inactive. Ask your facility administrator to review Staff availability and your profession designation.",
   only_another_authors_current_draft_can_be_taken_over:
-    "Only another employee’s current unsigned draft can be taken over. Refresh the ledger to review its latest version.",
+    "Only another staff member’s current unsigned draft can be taken over. Refresh the ledger to review its latest version.",
   worksite_location_required:
     "Verify your location at the facility to continue.",
   outside_facility_geofence:
@@ -301,11 +301,11 @@ Object.assign(descriptions, {
   department_inactive:
     "This department is archived. Restore it or choose an active department.",
   overlapping_assignment_for_same_employee_and_role:
-    "This employee already has an active assignment to this role during those dates. Edit that assignment or choose a non-overlapping period.",
+    "This staff member already has an active assignment to this role during those dates. Edit that assignment or choose a non-overlapping period.",
   assignment_end_must_follow_start:
     "The assignment must end after its start time. Check both dates and times.",
   assignment_requires_active_compatible_member_and_role:
-    "Choose an active employee and role with compatible professions. Suspended employees and archived roles cannot receive assignments.",
+    "Choose an active staff member and role with compatible professions. Suspended staff and archived roles cannot receive assignments.",
   clinical_capabilities_require_a_clinical_profession:
     "Clinical documentation and signing responsibilities can only be assigned to doctors, nurses or allied health staff. Separate reception and audit duties into their own roles.",
   clinical_read_capabilities_require_clinical_or_audit_profession:
@@ -484,9 +484,9 @@ Object.assign(descriptions, {
   valid_network_cidr_required:
     "Enter your facility’s public WAN IP followed by /32, or a valid public CIDR range.",
   active_geofence_required:
-    "Add and activate a facility site before enabling employee location enforcement.",
+    "Add and activate a facility site before enabling staff location enforcement.",
   employee_location_check_not_required:
-    "Your account does not need an employee location check. Return to your workspace.",
+    "Your account does not need a staff location check. Return to your workspace.",
   idempotency_key_conflict:
     "A different change already used this request reference. Refresh the record before starting a new action.",
   request_body_too_large:

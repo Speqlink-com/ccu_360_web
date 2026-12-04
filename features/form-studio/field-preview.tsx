@@ -104,7 +104,7 @@ export function FieldPreview({
         />
         <p>
           Preview keeps file selections in this browser only. Files are uploaded
-          privately when employees document an actual patient journey.
+          privately when staff document an actual patient journey.
         </p>
       </div>
     );

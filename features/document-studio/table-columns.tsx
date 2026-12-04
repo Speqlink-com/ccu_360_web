@@ -14,7 +14,7 @@ export function TableColumns({
     <fieldset className="my-3 rounded-lg border border-border p-4">
       <legend>Table columns</legend>
       <p className="mb-3 text-sm text-muted">
-        Rows repeat when employees complete this section. Column labels and
+        Rows repeat when staff complete this section. Column labels and
         input types are controlled by your facility.
       </p>
       {columns.map((column, index) => (

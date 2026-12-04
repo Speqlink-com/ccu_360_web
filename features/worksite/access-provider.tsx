@@ -281,7 +281,7 @@ export function WorksiteBoundary({ children }: { children: ReactNode }) {
               : "Check access again"}
         </button>
         <p className="location-note mt-6 mb-4 text-[13px]">
-          Location permission is used for this access check. Employee
+          Location permission is used for this access check. Staff
           coordinates are not stored. A trusted facility network does not
           replace location verification.
         </p>

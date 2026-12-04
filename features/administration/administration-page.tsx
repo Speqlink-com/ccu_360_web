@@ -94,7 +94,7 @@ export function AdministrationPage({ section }: { section: AdminSection }) {
     section === "overview"
       ? platform
         ? "Welcome back, Comphortine. Here’s the picture across your CCU360 network."
-        : `Manage ${facility?.name ?? "your facility"}, support your employees and keep your units ready.`
+        : `Manage ${facility?.name ?? "your facility"}, support your staff and keep your units ready.`
       : section === "facilities"
         ? "Onboard providers, appoint administrators and manage workspace access."
         : section === "employees"
@@ -131,7 +131,7 @@ export function AdministrationPage({ section }: { section: AdminSection }) {
             onClick={() => setProvision("employees")}
           >
             <Icon name="addUser" size={22} />
-            Add employee
+            Add staff
           </button>
         ) : null}
       </div>
@@ -156,7 +156,7 @@ export function AdministrationPage({ section }: { section: AdminSection }) {
                 <Icon name="shield" size={18} />
                 {platform
                   ? "Facility data remains within each care workspace"
-                  : "Your employees and patient records stay within your facility"}
+                  : "Your staff and patient records stay within your facility"}
               </span>
             </div>
             {!platform && <div className="hero-emblem relative mr-[45px] grid h-[115px] w-[190px] shrink-0 place-items-center max-[1250px]:mr-2.5 max-[1250px]:w-[145px] max-[1000px]:hidden">
@@ -197,7 +197,7 @@ export function AdministrationPage({ section }: { section: AdminSection }) {
             />
             <AdminMetric
               compact={platform}
-              label={platform ? "Facility employees" : "Active encounters"}
+              label={platform ? "Facility staff" : "Active encounters"}
               value={platform ? own.length : (summary?.patients ?? 0)}
               detail={
                 platform
@@ -239,7 +239,7 @@ export function AdministrationPage({ section }: { section: AdminSection }) {
                 Your facility network{" "}
                 <span className="count">{data.facilities.length}</span>
               </h2>
-              <p>Each facility owns its employees and clinical workspace.</p>
+              <p>Each facility owns its staff and clinical workspace.</p>
             </div>
             <Search
               value={search}
@@ -305,7 +305,7 @@ export function AdministrationPage({ section }: { section: AdminSection }) {
                           data.employees.filter((u) => u.facilityId === f.id)
                             .length
                         }{" "}
-                        employees
+                        staff
                       </span>
                     </td>
                     <td>
@@ -385,7 +385,7 @@ export function AdministrationPage({ section }: { section: AdminSection }) {
                 <p>The right responsibility for each member of your team.</p>
               </div>
               <Link href="/dashboard/employees" className="text-link">
-                Manage employees <Icon name="arrow" size={17} />
+                Manage staff <Icon name="arrow" size={17} />
               </Link>
             </div>
             <div className="team-role-grid grid grid-cols-4 gap-2.5 px-6 py-[26px] max-[1000px]:gap-[17px] max-[760px]:grid-cols-2 max-[760px]:gap-[25px] max-[760px]:px-5 max-[760px]:py-[25px]">
@@ -418,7 +418,7 @@ export function AdministrationPage({ section }: { section: AdminSection }) {
             </div>
             <div className="panel-bottom-note flex items-center gap-[9px] border-t border-[#eaf0f1] px-6 py-4 text-xs leading-[1.7] text-[#6a8390] max-[760px]:px-5 max-[760px]:text-[11px]">
               <Icon name="shield" size={17} />
-              Employee access is assigned and managed by your facility.
+              Staff access is assigned and managed by your facility.
             </div>
           </section>
           <UnitCards facility={facility} data={data} compact />
@@ -617,7 +617,7 @@ function EmployeeTable({
         <div className="panel-heading">
           <div>
             <h2>
-              {canManage ? "Employee directory" : "Care team directory"}{" "}
+              {canManage ? "Staff directory" : "Care team directory"}{" "}
               <span className="count">{employees.length}</span>
             </h2>
             <p>
@@ -642,7 +642,7 @@ function EmployeeTable({
             setOffset(0);
           }}
           values={["All", "Active", "Suspended"]}
-          label="Employee status"
+          label="Staff status"
         />
         <div className="table-scroll">
           <table className="enterprise-table">
@@ -722,7 +722,7 @@ function EmployeeTable({
           <span>
             {employees.length
               ? `Showing ${visibleOffset + 1}–${visibleOffset + visibleEmployees.length} of ${employees.length}`
-              : "No employees in this view"}
+              : "No staff in this view"}
           </span>
           <div>
             <button
@@ -746,19 +746,19 @@ function EmployeeTable({
         <SideDrawer
           title={
             target.status === "Active"
-              ? "Suspend employee access?"
-              : "Restore employee access?"
+              ? "Suspend staff access?"
+              : "Restore staff access?"
           }
           subtitle={target.name}
-          eyebrow="CCU360 / EMPLOYEES"
-          closeLabel="Close employee access"
+          eyebrow="CCU360 / STAFF"
+          closeLabel="Close staff access"
           onClose={() => setTarget(null)}
         >
           <div className="dialog-body px-7 py-[26px] max-[760px]:p-[22px]">
             <p>
               {target.status === "Active"
-                ? "This employee will be unable to use the facility workspace. Their authored history remains attributed to them."
-                : "This employee will regain access under their existing role and unit."}
+                ? "This staff will be unable to use the facility workspace. Their authored history remains attributed to them."
+                : "This staff will regain access under their existing role and unit."}
             </p>
             {update.isError && (
               <p className="inline-error" role="alert">
@@ -841,7 +841,7 @@ function FacilityDetail({
           <dd>
             {f.beds.ICU} ICU / {f.beds.HDU} HDU beds
           </dd>
-          <dt>Facility employees</dt>
+          <dt>Facility staff</dt>
           <dd>{count} accounts</dd>
           <dt>Contact email</dt>
           <dd>{f.contactEmail}</dd>
@@ -940,7 +940,7 @@ function UnitCards({
 function AccessRoles({ platform }: { platform: boolean }) {
   const rows = [
     ["Onboard or suspend a facility", true, false, false, false, false],
-    ["Manage facility employees", false, true, false, false, false],
+    ["Manage facility staff", false, true, false, false, false],
     ["View patient clinical records", false, false, true, true, true],
     ["Create an admission", false, false, true, true, false],
     ["Update assigned care actions", false, false, true, true, true],

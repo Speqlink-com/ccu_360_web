@@ -35,7 +35,7 @@ export function navigationFor(role?: Role): NavigationItem[] {
         icon: "platformOverview",
         group: "YOUR FACILITY",
       },
-      { href: "/dashboard/employees", title: "Employees", icon: "addUser" },
+      { href: "/dashboard/employees", title: "Staff", icon: "addUser" },
       { href: "/dashboard/units", title: "Units & beds", icon: "bed" },
       {
         href: "/dashboard/connect",
@@ -112,7 +112,7 @@ export function productionNavigationFor(role?: Role): NavigationItem[] {
   if (role === "facility_admin")
     return [
       overview,
-      { href: "/dashboard/employees", title: "Employees", icon: "addUser" },
+      { href: "/dashboard/employees", title: "Staff", icon: "addUser" },
       {
         href: "/dashboard/workforce",
         title: "Departments & care teams",
@@ -125,7 +125,7 @@ export function productionNavigationFor(role?: Role): NavigationItem[] {
       },
       {
         href: "/dashboard/templates",
-        title: "Form Studio",
+        title: "Patient file studio",
         icon: "form",
       },
       { href: "/dashboard/audit", title: "Access audit", icon: "shield" },

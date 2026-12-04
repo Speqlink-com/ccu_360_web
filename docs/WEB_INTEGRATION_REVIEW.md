@@ -30,3 +30,7 @@ Development previews encountered macOS file-watcher failures and stalled compila
 No additional web environment variables or migration were added by this review. Existing backend modules and migrations through `0016_output360` are required when releasing the pending module implementation together. Verify backend readiness before publishing web changes. Production uses `https://ccu360.health` and `https://api.ccu360.health`; existing server-only proxy and worksite-secret handling is unchanged.
 
 The older dashboard acceptance helper was aligned with the current time-of-day greeting, Refresh control and bounded five-facility preview. The rota acceptance helper now enters Care operations. These helper updates passed TypeScript/lint validation; the whole scripted identity acceptance suite was not rerun in this review. Disposable review containers and the review-only development caches were removed after verification.
+
+## Production publishing and terminology
+
+The backend production revision `da68dc4` was verified before publishing the web modules. Facility administrators enter **Care operations → Rota & coverage** for rota drafts, shifts and coverage; the same workspace contains workflow integrations, the coordination assistant and Output360. Import, publication and external execution continue to follow backend activation settings. Web navigation, headings, invitations, care-team labels and studio copy now use **Staff** and **Patient file studio**. Existing route paths and API contract names remain compatible.

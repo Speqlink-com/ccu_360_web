@@ -212,7 +212,7 @@ export function AdministratorsPage() {
         <Heading
           eyebrow=""
           title="AHS administrators & accounts"
-          detail="Platform administrators onboard providers and govern access. Facility employees remain separate identities."
+          detail="Platform administrators onboard providers and govern access. Facility staff remain separate identities."
           actions={
             <button
               type="button"
@@ -379,7 +379,7 @@ export function EmployeesPage() {
       <div className="workspace-directory-page employees-page">
         <Heading
           eyebrow=""
-          title="Employees"
+          title="Staff"
           detail="Invite your facility’s administrators and care teams. Department assignments define which parts of a patient journey they can handle."
           actions={
             <>
@@ -396,7 +396,7 @@ export function EmployeesPage() {
                 onClick={() => setInviting(true)}
               >
                 <Icon name="addUser" size={19} outline />
-                Invite employee
+                Invite staff
               </button>
             </>
           }
@@ -411,7 +411,7 @@ export function EmployeesPage() {
             <table className="live-table">
               <thead>
                 <tr>
-                  <th>Employee</th>
+                  <th>Staff</th>
                   <th>Profession</th>
                   <th>Status</th>
                   <th>Access</th>
@@ -435,7 +435,7 @@ export function EmployeesPage() {
                           path={`identity/providers/${org}/invitations/${item.id}`}
                           method="DELETE"
                           confirm="Cancel this invitation?"
-                          successMessage="Employee invitation revoked."
+                          successMessage="Staff invitation revoked."
                         >
                           <Icon name="close" size={17} outline />
                           Revoke invitation
@@ -460,7 +460,7 @@ export function EmployeesPage() {
           </div>
           {query.data && !query.data.items.length && (
             <p className="live-empty py-6 text-muted">
-              Your team starts here. Invite an employee to give them their own
+              Your team starts here. Invite a staff member to give them their own
               account.
             </p>
           )}
@@ -475,10 +475,10 @@ export function EmployeesPage() {
       </div>
       {inviting && (
         <SideDrawer
-          title="Invite an employee"
+          title="Invite a staff member"
           subtitle="Give a team member access to this facility workspace."
-          eyebrow="CCU360 / EMPLOYEES"
-          closeLabel="Close employee invitation form"
+          eyebrow="CCU360 / STAFF"
+          closeLabel="Close staff invitation form"
           onClose={() => setInviting(false)}
         >
           <p className="facility-drawer-note">
@@ -487,10 +487,10 @@ export function EmployeesPage() {
           <ActionForm
             scope={org}
             path={`identity/providers/${org}/invitations`}
-            label="Send employee invitation"
-            successMessage="Employee invitation queued. After acceptance, assign a department care-team role."
+            label="Send staff invitation"
+            successMessage="Staff invitation queued. After acceptance, assign a department care-team role."
             onSuccess={() => {
-              toast?.("Employee invitation queued.");
+              toast?.("Staff invitation queued.");
               setInviting(false);
             }}
             body={(data) => ({
@@ -504,7 +504,7 @@ export function EmployeesPage() {
               label="Full name"
               minLength={2}
               maxLength={120}
-              placeholder="Employee’s full name"
+              placeholder="Staff’s full name"
               autoComplete="name"
             />
             <Field
@@ -512,7 +512,7 @@ export function EmployeesPage() {
               label="Work email"
               type="email"
               maxLength={320}
-              placeholder="employee@facility.org"
+              placeholder="staff@facility.org"
               autoComplete="email"
             />
             <Field name="role" label="Profession" defaultValue="doctor">
@@ -527,10 +527,10 @@ export function EmployeesPage() {
       )}
       {editing && (
         <SideDrawer
-          title="Manage employee access"
+          title="Manage staff access"
           subtitle={editing.display_name}
-          eyebrow="CCU360 / EMPLOYEES"
-          closeLabel="Close employee access form"
+          eyebrow="CCU360 / STAFF"
+          closeLabel="Close staff access form"
           onClose={() => setEditing(null)}
         >
           <p className="facility-drawer-note">
@@ -543,7 +543,7 @@ export function EmployeesPage() {
             label="Update access"
             reset={false}
             onSuccess={() => {
-              toast?.("Employee access updated.");
+              toast?.("Staff access updated.");
               setEditing(null);
             }}
             body={(data) => ({

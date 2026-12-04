@@ -30,7 +30,7 @@ export function TeamAccess({
         can write.
       </p>
       <p className="studio-info">
-        A profession-wide role applies to every available matching employee,
+        A profession-wide role applies to every available matching staff,
         including future hires. Individual roles require dated staff
         assignments. Registration teams are selected as intake teams when
         linked; review the intake checkbox before publishing.
@@ -148,7 +148,7 @@ export function TeamAccess({
                 </label>
                 <p className="text-xs">
                   {role.membership_mode === "profession"
-                    ? "All matching employees inherit this role"
+                    ? "All matching staff inherit this role"
                     : "Requires individual staff assignments"}
                 </p>
                 <p>

@@ -241,7 +241,7 @@ function Record({
         ))}
         {!data.coverage.candidates.length && (
           <p>
-            No eligible receiving employee is on current duty. The request
+            No eligible receiving staff is on current duty. The request
             remains in the team worklist.
           </p>
         )}
@@ -293,11 +293,11 @@ function Record({
             {["submit", "reassign"].includes(action) && (
               <Field
                 name="recipient_id"
-                label="Receiving employee"
+                label="Receiving staff"
                 required={action === "reassign"}
               >
                 <option value="">
-                  Role-owned queue / sole eligible employee
+                  Role-owned queue / sole eligible staff
                 </option>
                 {data.coverage.candidates.map((p) => (
                   <option key={p.membership_id} value={p.membership_id}>

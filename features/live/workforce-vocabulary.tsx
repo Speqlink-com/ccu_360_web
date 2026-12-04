@@ -233,7 +233,7 @@ export function AttributeChoices({
       </legend>
       <p className="mb-3 text-sm text-muted">
         {name === "profession_ids"
-          ? "Select these to use facility-specific professions instead of the base categories above. Custom professions require an employee designation."
+          ? "Select these to use facility-specific professions instead of the base categories above. Custom professions require a staff member designation."
           : "Adds the actions associated with these responsibility names."}
       </p>
       {items

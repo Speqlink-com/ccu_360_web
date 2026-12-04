@@ -50,7 +50,7 @@ export function WorksiteSettingsPage() {
       <ConnectionNotice network={access.status?.network} administrator />
       <Heading
         title="Facility access"
-        detail="Control where employees can verify access and how long their location grant lasts."
+        detail="Control where staff can verify access and how long their location grant lasts."
       />
       {settings.data && (
         <p className="worksite-access-status">
@@ -64,8 +64,8 @@ export function WorksiteSettingsPage() {
       )}
       <div className="worksite-top-grid live-grid grid grid-cols-2 gap-6 max-[900px]:grid-cols-1">
         <Panel
-          title="Employee location policy"
-          detail="Changes take effect immediately and require employees to verify again."
+          title="Staff location policy"
+          detail="Changes take effect immediately and require staff to verify again."
           icon="shield"
         >
           <QueryState query={settings} />
@@ -96,7 +96,7 @@ export function WorksiteSettingsPage() {
             >
               <Field
                 name="enabled"
-                label="Employee location checks"
+                label="Staff location checks"
                 defaultValue={String(settings.data.enabled)}
               >
                 <option value="false">
@@ -172,7 +172,7 @@ export function WorksiteSettingsPage() {
           </div>
           {sites.data && !sites.data.items.length && (
             <p className="form-help">
-              Add the first facility boundary before enabling employee checks.
+              Add the first facility boundary before enabling staff checks.
             </p>
           )}
           {sites.data && (siteOffset > 0 || sites.data.items.length > 7) && (
@@ -200,7 +200,7 @@ export function WorksiteSettingsPage() {
       >
         <div className="worksite-network-intro">
           <p>
-            Track recognized facility networks. Employees can still use personal
+            Track recognized facility networks. Staff can still use personal
             mobile data when they are inside an approved site.
           </p>
           <button
@@ -553,7 +553,7 @@ function SiteDialog({
               </>
             )}
             <p className="form-help">
-              Saving a site requires employees to verify their location again.
+              Saving a site requires staff to verify their location again.
             </p>
           </ActionForm>
         </div>

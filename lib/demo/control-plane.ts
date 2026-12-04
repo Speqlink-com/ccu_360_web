@@ -166,7 +166,7 @@ export function createControlPlane(options: { signingKey?: string } = {}) {
   function manage(user: User) {
     const actor = tenant(user);
     if (actor.role !== "facility_admin")
-      return fail(403, "Only facility administrators can manage employees.");
+      return fail(403, "Only facility administrators can manage staff.");
     return actor;
   }
   function uniqueEmail(email: string) {
@@ -354,12 +354,12 @@ export function createControlPlane(options: { signingKey?: string } = {}) {
       const employee = users.find(
         (u) => u.id === id && u.facilityId === actor.facilityId,
       );
-      if (!employee) return fail(404, "Employee not found in your facility.");
+      if (!employee) return fail(404, "Staff not found in your facility.");
       employee.status = status;
       audit(
         actor,
         `${employee.name}: access ${status.toLowerCase()}`,
-        "Employee access updated by the facility administrator.",
+        "Staff access updated by the facility administrator.",
       );
       return publicUser(employee);
     },

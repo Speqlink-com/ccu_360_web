@@ -244,7 +244,7 @@ export function FormStudio({
         link &&
         link.origin === location.origin &&
         link.pathname !== location.pathname &&
-        !window.confirm("Leave Form Studio and discard unsaved changes?")
+        !window.confirm("Leave Patient file studio and discard unsaved changes?")
       ) {
         e.preventDefault();
         e.stopPropagation();
@@ -297,7 +297,7 @@ export function FormStudio({
       <header className="studio-header">
         <div>
           <p className="studio-kicker">
-            CCU360 FORM STUDIO <span>Draft v{initial.version}</span>
+            CCU360 PATIENT FILE STUDIO <span>Draft v{initial.version}</span>
           </p>
           <h2>{draft.name}</h2>
           <p>
@@ -359,7 +359,7 @@ export function FormStudio({
           </button>
         </div>
       </header>
-      <nav className="studio-tabs" aria-label="Form Studio workspace">
+      <nav className="studio-tabs" aria-label="Patient file studio workspace">
         {modes.map(([key, label, number]) => (
           <button
             type="button"
@@ -473,7 +473,7 @@ export function FormStudio({
               <h2>Review. Approve. Make it available.</h2>
               <p>
                 Publication locks this version for new patient journeys.
-                Employees receive the same shared document, with writing
+                Staff receive the same shared document, with writing
                 restricted to their assigned teams. Existing journeys retain
                 their pinned form version.
               </p>

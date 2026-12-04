@@ -311,7 +311,7 @@ export function OverviewPage() {
                   <Icon name={platform ? "facilities" : admin ? "addUser" : "bed"} size={22} />
                 </span>
               </span>
-              <span>{platform ? "Facilities" : admin ? "Employees" : member?.role === "receptionist" ? "Reception" : "Patients"}</span>
+              <span>{platform ? "Facilities" : admin ? "Staff" : member?.role === "receptionist" ? "Reception" : "Patients"}</span>
             </Link>
             <Link
               href={platform ? "/dashboard/administrators" : admin ? "/dashboard/workforce" : "/dashboard/queue"}
@@ -389,7 +389,7 @@ export function OverviewPage() {
             <Metric
               href="/dashboard/employees"
               icon="team"
-              label="Employees shown"
+              label="Staff shown"
               value={shown(people.data)}
               detail={`Up to ${previewSize} directory records`}
               tone="navy"
@@ -479,10 +479,10 @@ export function OverviewPage() {
         ) : admin ? (
           <Collection
             title="Your people"
-            subtitle="Employee directory"
+            subtitle="Staff directory"
             icon="team"
             href="/dashboard/employees"
-            footer="Facility employee directory"
+            footer="Facility staff directory"
             pagination={
               peoplePreview.data &&
               (peopleOffset > 0 || peoplePreview.data.items.length > peoplePageSize) ? (
@@ -516,14 +516,14 @@ export function OverviewPage() {
             {peoplePreview.data && !peoplePreview.data.items.length && (
               peopleOffset > 0 ? (
                 <div className="dashboard-empty">
-                  <strong>No employees on this page.</strong>
+                  <strong>No staff on this page.</strong>
                 </div>
               ) : (
                 <EmptyPreview
                   icon="addUser"
                   title="Build your care team"
                   href="/dashboard/employees"
-                  action="Invite an employee"
+                  action="Invite a staff member"
                 />
               )
             )}
@@ -598,7 +598,7 @@ export function OverviewPage() {
             <div className="dashboard-action-list">
               <Shortcut
                 href="/dashboard/employees"
-                title="Employees"
+                title="Staff"
                 icon="addUser"
                 caption="Invitations & access"
               />
@@ -616,7 +616,7 @@ export function OverviewPage() {
               />
               <Shortcut
                 href="/dashboard/templates"
-                title="Form Studio"
+                title="Patient file studio"
                 icon="form"
                 caption="Versions & branding"
               />

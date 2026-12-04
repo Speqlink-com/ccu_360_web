@@ -302,7 +302,7 @@ export function FormCanvas({
                       {section.kind === "administrative"
                         ? "Reception / administration"
                         : "Clinical documentation"}
-                      {!section.enabled ? " · Hidden from employees" : ""}
+                      {!section.enabled ? " · Hidden from staff" : ""}
                     </small>
                   </span>
                 </button>
@@ -438,7 +438,7 @@ export function FormCanvas({
               </button>
               {section.attestation_required && (
                 <p className="studio-signoff">
-                  ✓ Authenticated employee attestation required
+                  ✓ Authenticated staff attestation required
                 </p>
               )}
             </section>

@@ -27,7 +27,7 @@ export function ProvisionDialog({
           ? "Workspace access is ready"
           : facility
             ? "Onboard a facility"
-            : "Add an employee"
+            : "Add a staff member"
       }
       subtitle={
         mutation.isSuccess
@@ -36,8 +36,8 @@ export function ProvisionDialog({
             ? "Create a separate workspace and appoint its first administrator."
             : "Give a team member the right role within your facility."
       }
-      eyebrow={`CCU360 / ${facility ? "FACILITIES" : "EMPLOYEES"}`}
-      closeLabel={`Close ${facility ? "facility onboarding" : "employee account"} form`}
+      eyebrow={`CCU360 / ${facility ? "FACILITIES" : "STAFF"}`}
+      closeLabel={`Close ${facility ? "facility onboarding" : "staff account"} form`}
       onClose={onClose}
     >
       {mutation.isSuccess ? (
@@ -187,7 +187,7 @@ export function ProvisionDialog({
                 <Icon name="shield" />
                 <p>
                   Access is limited to your facility. A facility administrator
-                  can manage employees; clinical roles work with patient
+                  can manage staff; clinical roles work with patient
                   records.
                 </p>
               </div>
@@ -208,7 +208,7 @@ export function ProvisionDialog({
             </button>
             <button disabled={mutation.isPending} aria-busy={mutation.isPending} className={buttonClasses.primary}>
               <ButtonHeartbeat loading={mutation.isPending}>
-                {facility ? "Create facility workspace" : "Create employee account"}
+                {facility ? "Create facility workspace" : "Create staff account"}
                 <Icon name={facility ? "arrow" : "addUser"} />
               </ButtonHeartbeat>
             </button>

@@ -199,8 +199,8 @@ export function TemplatesPage() {
     );
   return (
     <div className="form-studio-home">
-      <Heading title="Form Studio" detail="Create digital patient-journey forms, assign care-team responsibilities, design their PDF pages, test, and publish approved versions." />
-      <section className="studio-home-intro" aria-label="Form Studio workflow">
+      <Heading title="Patient file studio" detail="Create digital patient-journey forms, assign care-team responsibilities, design their PDF pages, test, and publish approved versions." />
+      <section className="studio-home-intro" aria-label="Patient file studio workflow">
         <div>
           <span className="studio-home-eyebrow">DIGITAL CARE DOCUMENTS</span>
           <h2>Build a form your teams can use together.</h2>
@@ -265,7 +265,7 @@ export function TemplatesPage() {
         </Panel>
       </div>
       {preview && <div ref={previewTarget} className="studio-home-preview"><Panel title={`Document preview · ${preview.name}`} icon="show" detail={`Version ${preview.version} · ${preview.status} · Illustrative data only`}><button type="button" className={buttonClasses.secondary} onClick={() => setPreview(null)}>Close preview</button><FormPreview title={preview.name} definition={preview.definition} branding={allBrands.find((item) => item.id === preview.brand_id)} /></Panel></div>}
-      {creating && <SideDrawer title="Create a digital form" subtitle="Start a private draft, then build its fields and PDF pages." eyebrow="FORM STUDIO / NEW" closeLabel="Close new form" className="studio-home-drawer" onClose={() => setCreating(false)}>
+      {creating && <SideDrawer title="Create a digital form" subtitle="Start a private draft, then build its fields and PDF pages." eyebrow="PATIENT FILE STUDIO / NEW" closeLabel="Close new form" className="studio-home-drawer" onClose={() => setCreating(false)}>
         <QueryState query={base} /><ChoiceLoader query={brands} />
         {!activeBrands.length && brands.data && <p className="studio-home-guidance">Create an active facility branding version before starting a form.</p>}
         {base.data && !!activeBrands.length && <ActionForm scope={org} path="journey/config/templates" label="Create & open draft" icon="arrow" compactError body={(data) => ({
@@ -281,12 +281,12 @@ export function TemplatesPage() {
         </ActionForm>}
         {!activeBrands.length && <button type="button" className={buttonClasses.secondary} onClick={() => { setCreating(false); setAddingBrand(true); }}>Add facility branding</button>}
       </SideDrawer>}
-      {addingBrand && <SideDrawer title="Facility branding" subtitle="Create a reusable title, colours, and logo for clinical documents." eyebrow="FORM STUDIO / IDENTITY" closeLabel="Close branding form" className="studio-home-drawer" onClose={() => setAddingBrand(false)}><BrandForm org={org} onSaved={() => setAddingBrand(false)} /></SideDrawer>}
-      {brandManage && <SideDrawer title="Manage branding" subtitle={`${brandManage.title} · version ${brandManage.version}`} eyebrow="FORM STUDIO / IDENTITY" closeLabel="Close branding details" className="studio-home-drawer" onClose={() => setBrandManage(null)}>
+      {addingBrand && <SideDrawer title="Facility branding" subtitle="Create a reusable title, colours, and logo for clinical documents." eyebrow="PATIENT FILE STUDIO / IDENTITY" closeLabel="Close branding form" className="studio-home-drawer" onClose={() => setAddingBrand(false)}><BrandForm org={org} onSaved={() => setAddingBrand(false)} /></SideDrawer>}
+      {brandManage && <SideDrawer title="Manage branding" subtitle={`${brandManage.title} · version ${brandManage.version}`} eyebrow="PATIENT FILE STUDIO / IDENTITY" closeLabel="Close branding details" className="studio-home-drawer" onClose={() => setBrandManage(null)}>
         <BrandForm org={org} existing={brandManage} onSaved={() => setBrandManage(null)} />
         <div className="studio-drawer-divider"><h3>{brandManage.active ? "Archive" : "Restore"} this version</h3><ActionForm scope={org} path={`journey/config/brands/${brandManage.id}`} method="PATCH" label={brandManage.active ? "Archive branding" : "Restore branding"} compactError body={(data) => ({ active: !brandManage.active, expected_version: brandManage.revision, reason: value(data, "reason") })} onSuccess={() => setBrandManage(null)}><Field name="reason" label="Reason" minLength={3} maxLength={500} /></ActionForm></div>
       </SideDrawer>}
-      {manage && <SideDrawer title="Manage form version" subtitle={`${manage.name} · version ${manage.version}`} eyebrow="FORM STUDIO / CONTROL" closeLabel="Close form actions" className="studio-home-drawer" onClose={() => setManage(null)}>
+      {manage && <SideDrawer title="Manage form version" subtitle={`${manage.name} · version ${manage.version}`} eyebrow="PATIENT FILE STUDIO / CONTROL" closeLabel="Close form actions" className="studio-home-drawer" onClose={() => setManage(null)}>
         <div className="studio-manage-summary"><Status value={manage.status} /><span>{manage.definition.stages.reduce((count, stage) => count + stage.sections.filter((section) => section.enabled).length, 0)} enabled sections</span><span>Revision {manage.revision}</span></div>
         <div className="studio-manage-actions">
           <ActionButton scope={org} path={`journey/config/templates/${manage.id}/clone`} body={{ expected_version: manage.revision, reason: "Create a new draft from this form version" }} onSuccess={(result) => { setManage(null); setEditing(formTemplate.parse(result)); setPreview(null); }}>Clone to new draft</ActionButton>

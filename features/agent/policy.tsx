@@ -65,7 +65,7 @@ function PolicyEditor() {
                   name="tasks"
                   defaultChecked={definition?.allow_task_proposals ?? false}
                 />
-                Allow task proposals that require employee approval
+                Allow task proposals that require staff approval
               </label>
               <div className="grid grid-cols-2 gap-4">
                 <Field

@@ -21,7 +21,7 @@ export function ConnectionNotice({
       {administrator && unverified && (
         <p className="mt-2 text-muted">
           Ask AHS to check that the web and API connection keys match and the
-          server clocks are synchronized. Employee GPS checks continue
+          server clocks are synchronized. Staff GPS checks continue
           independently.
         </p>
       )}

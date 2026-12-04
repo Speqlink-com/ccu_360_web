@@ -202,7 +202,7 @@ function DraftEditor({
             </strong>
             <p>
               {s.qualified_membership_ids
-                .map((id) => labels.get(id) ?? "Employee")
+                .map((id) => labels.get(id) ?? "Staff")
                 .join(", ")}
             </p>
             <button
@@ -260,7 +260,7 @@ function DraftEditor({
             maxLength={120}
           />
           <fieldset className="max-h-44 overflow-auto space-y-2">
-            <legend>Qualified employees</legend>
+            <legend>Qualified staff</legend>
             {allPeople.map((p) => (
               <label key={p.id} className="flex gap-2">
                 <input type="checkbox" name="qualified" value={p.id} />
@@ -286,7 +286,7 @@ function DraftEditor({
           {definition.slots.slice(slotOffset, slotOffset + 8).map((s) => (
             <div key={s.key} className="rounded-lg border border-border p-3">
               <strong>
-                {labels.get(s.membership_id) ?? "Employee"} · {s.shift_code}
+                {labels.get(s.membership_id) ?? "Staff"} · {s.shift_code}
               </strong>
               <p>
                 {s.kind.replaceAll("_", " ")} · {stamp(s.starts_at)} –{" "}
@@ -373,10 +373,10 @@ function DraftEditor({
           <h4>{editing ? "Edit duty" : "Add duty or leave"}</h4>
           <Field
             name="membership_id"
-            label="Employee"
+            label="Staff"
             defaultValue={editing?.membership_id}
           >
-            <option value="">Select employee</option>
+            <option value="">Select staff</option>
             {allPeople.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.display_name}
@@ -459,7 +459,7 @@ function DraftEditor({
               )
               .map((s) => (
                 <option key={s.key} value={s.key}>
-                  {labels.get(s.membership_id) ?? "Employee"} · {s.shift_code} ·{" "}
+                  {labels.get(s.membership_id) ?? "Staff"} · {s.shift_code} ·{" "}
                   {stamp(s.starts_at)}
                 </option>
               ))}

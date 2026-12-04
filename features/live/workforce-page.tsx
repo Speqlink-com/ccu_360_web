@@ -194,7 +194,7 @@ export function WorkforcePage() {
       <Heading
         eyebrow=""
         title="Departments & care teams"
-        detail="Responsibility belongs to a shared team role. Enroll matching professions once or assign employees individually; each person’s work retains its own audit trail."
+        detail="Responsibility belongs to a shared team role. Enroll matching professions once or assign staff individually; each person’s work retains its own audit trail."
         actions={
           <>
             <button
@@ -212,7 +212,7 @@ export function WorkforcePage() {
               className="workforce-secondary-action"
               onClick={() => setCreatingAssignment(true)}
             >
-              <Icon name="addUser" size={18} outline /> Assign employee
+              <Icon name="addUser" size={18} outline /> Assign staff
             </button>
             <button
               type="button"
@@ -255,7 +255,7 @@ export function WorkforcePage() {
         <Panel
           title="Departments"
           icon="facilities"
-          detail="Departments group care teams. Archiving one removes employee access through it while retaining the history."
+          detail="Departments group care teams. Archiving one removes staff access through it while retaining the history."
         >
           <QueryState query={departments} />
           {departments.data?.items.slice(0, workforcePageSize).map((item) => (
@@ -304,7 +304,7 @@ export function WorkforcePage() {
                   />
                 </ActionForm>
                 <p className="mt-5 text-sm text-muted">
-                  Archiving removes employee access through this department. Its
+                  Archiving removes staff access through this department. Its
                   history is retained.
                 </p>
                 <ActionForm
@@ -366,7 +366,7 @@ export function WorkforcePage() {
                 <strong>{role.name}</strong>
                 <p className="text-sm text-teal-dark">
                   {role.membership_mode === "profession"
-                    ? "Applies to all matching employees"
+                    ? "Applies to all matching staff"
                     : "Uses individual dated assignments"}
                 </p>
                 <p>
@@ -410,14 +410,14 @@ export function WorkforcePage() {
                     defaultValue={role.membership_mode}
                   >
                     <option value="profession">
-                      All matching employees (shared profession role)
+                      All matching staff (shared profession role)
                     </option>
                     <option value="individual">
-                      Individually assigned employees only
+                      Individually assigned staff only
                     </option>
                   </Field>
                   <p className="mb-4 text-sm text-muted">
-                    Changing this applies immediately to matching employees and
+                    Changing this applies immediately to matching staff and
                     existing patient journeys using this role. Individual
                     assignment history remains intact.
                   </p>
@@ -565,7 +565,7 @@ export function WorkforcePage() {
       {creatingRole && (
         <SideDrawer
           title="Create a care-team role"
-          subtitle="Define a shared responsibility for matching employees or an individual care team."
+          subtitle="Define a shared responsibility for matching staff or an individual care team."
           eyebrow="CCU360 / CARE TEAMS"
           closeLabel="Close care-team form"
           onClose={() => setCreatingRole(false)}
@@ -622,17 +622,17 @@ export function WorkforcePage() {
               defaultValue="profession"
             >
               <option value="profession">
-                All matching employees (shared profession role)
+                All matching staff (shared profession role)
               </option>
               <option value="individual">
-                Individually assigned employees only
+                Individually assigned staff only
               </option>
             </Field>
             <p className="mb-4 text-sm text-muted">
-              Shared roles respect employee availability, active departments and
+              Shared roles respect staff availability, active departments and
               any selected facility profession. A pharmacist role can target the
               facility’s Pharmacist profession without including other
-              allied-health employees.
+              allied-health staff.
             </p>
             <fieldset className="option-grid">
               <legend>Compatible professions</legend>
@@ -674,7 +674,7 @@ export function WorkforcePage() {
       )}
       {creatingAssignment && (
         <SideDrawer
-          title="Assign an employee"
+          title="Assign a staff member"
           subtitle="Choose a care-team role and the dates of individual coverage."
           eyebrow="CCU360 / COVERAGE"
           closeLabel="Close assignment form"
@@ -688,7 +688,7 @@ export function WorkforcePage() {
             path="workforce/assignments"
             label="Create assignment"
             onSuccess={() => {
-              toast?.("Employee assigned to care team.");
+              toast?.("Staff assigned to care team.");
               setCreatingAssignment(false);
             }}
             body={(data) => ({
@@ -702,8 +702,8 @@ export function WorkforcePage() {
           >
             <SearchSelect
               name="membership_id"
-              label="Employee"
-              placeholder="Search active employees"
+              label="Staff"
+              placeholder="Search active staff"
               options={allPeople
                 .filter(
                   (item) =>
@@ -754,7 +754,7 @@ export function WorkforcePage() {
               <div>
                 <strong>
                   {allPeople.find((person) => person.id === item.membership_id)
-                    ?.display_name ?? "Employee " + item.membership_id}
+                    ?.display_name ?? "Staff " + item.membership_id}
                 </strong>
                 <p>
                   {allRoles.find((role) => role.id === item.role_id)?.name ??
@@ -893,7 +893,7 @@ export function WorkforcePage() {
                     scope={org}
                     path={`workforce/staff/${item.membership_id}/profession`}
                     method="PUT"
-                    label="Set employee profession"
+                    label="Set staff profession"
                     body={(data) => ({
                       profession_id: value(data, "profession_id"),
                       expected_version: item.designation_version,
@@ -923,7 +923,7 @@ export function WorkforcePage() {
                   <ActionForm
                     scope={org}
                     path="workforce/assignments"
-                    label="Assign employee to team"
+                    label="Assign staff to team"
                     body={(data) => ({
                       membership_id: item.membership_id,
                       role_id: value(data, "role_id"),
@@ -1007,7 +1007,7 @@ export function WorkforcePage() {
           ))}
           {staff.data && !staff.data.items.length && (
             <p className="workforce-empty">
-              Employees appear here after they join the facility.
+              Staff appear here after they join the facility.
             </p>
           )}
           <Pager

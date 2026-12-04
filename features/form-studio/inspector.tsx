@@ -133,14 +133,14 @@ export function Inspector({
           )}
           {field.type === "attachment" && (
             <p className="studio-info">
-              Employees can attach PNG, JPEG and static PDF evidence. Files
+              Staff can attach PNG, JPEG and static PDF evidence. Files
               remain private to the patient journey and are encrypted by the
               backend.
             </p>
           )}
           {field.type === "link" && (
             <p className="studio-info">
-              Employees enter HTTPS links. Patient links are recorded as data
+              Staff enter HTTPS links. Patient links are recorded as data
               and are never fetched by the form designer.
             </p>
           )}
@@ -259,7 +259,7 @@ export function Inspector({
             Require authenticated attestation
           </label>
           <p className="studio-helper">
-            Sign-off records the authenticated employee, role and time. Writing
+            Sign-off records the authenticated staff, role and time. Writing
             teams must have Attest notes when this is enabled.
           </p>
           <fieldset className="studio-team-choices">
@@ -408,7 +408,7 @@ export function Inspector({
         <p className="studio-info">
           The nine journey stages preserve continuity across patient records.
           Rename their titles and add the sections your facility needs. Empty
-          stages do not appear in employee forms.
+          stages do not appear in staff forms.
         </p>
       )}
     </aside>
