@@ -10,9 +10,11 @@ import { draftSchema, previewSchema } from "./contract";
 export function ImportForm({
   draft,
   enabled,
+  onApplied,
 }: {
   draft: z.infer<typeof draftSchema>;
   enabled: boolean;
+  onApplied?: (draft: z.infer<typeof draftSchema>) => void;
 }) {
   const org = useIdentity().data!.organization_id!;
   const client = useQueryClient();
@@ -59,7 +61,10 @@ export function ImportForm({
           },
         },
       ),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["live", org] }),
+    onSuccess: async (next) => {
+      await client.invalidateQueries({ queryKey: ["live", org] });
+      onApplied?.(next);
+    },
   });
   return (
     <section className="rounded-xl border border-border p-4 space-y-3">

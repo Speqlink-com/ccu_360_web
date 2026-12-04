@@ -31,3 +31,25 @@ Verified on 21 November 2026: 70 web tests passed; TypeScript and the optimized 
 ## December integration alignment
 
 The 4 December review adds a facility **Care operations** workspace with separate rota, workflow/integration, assistant-policy and Output360 views, replacing the unrelated controls previously appended to Departments & care teams. It retains the existing primary colours, supplied artwork, full-width shell and scoped workspace styling. Patient identity remains visible above the shared ledger tools, and collapsed tools mount only when first opened. See [WEB_INTEGRATION_REVIEW.md](WEB_INTEGRATION_REVIEW.md) for the real API and browser review scope and remaining acceptance limits.
+
+
+## Rota planner redesign — 4 December 2026
+
+The facility Care operations rota view now opens a full-width planner rather than editing a complete schedule inside a narrow drawer. The supplied `roa.jpeg` informed the staff-by-date matrix, compact facility shift codes and weekend columns. CCU360 navy/teal, supplied icons, larger control text, raised surfaces and bounded scroll regions keep it consistent with the workspace.
+
+- Schedule library cards lead to month/week grids or a chronological list. Staff search, care-team and duty filters update visible duty totals and daily staff coverage together. The staff column and calendar headers remain sticky inside the table region; mobile controls wrap and the calendar scrolls within its container.
+- Selecting a duty or empty cell opens a focused editor for ordinary duties, on-call work, backup and leave. Leave removes clinical duty fields. Selecting a substitution preloads its team, specialty, shift code and interval. Replaced duties remain visible with a strike-through and do not contribute to active coverage. Validation checks complete replacement intervals, qualification declarations, shift codes, roles and interval bounds.
+- Time inputs use the facility wall clock, independent of the administrator’s device timezone. Nonexistent or ambiguous DST times are rejected, while editing an existing repeated-hour duty preserves its offset. Changing the facility timezone preserves duty instants and converts their recorded offsets.
+- Schedule setup owns names, shift codes, specialties, qualified staff and handover settings. Save/import/publication retain the existing API contracts and expected-version checks. The editor warns about unsaved navigation and offers an explicit reload when another administrator saves a newer draft.
+- The review view shows directory completeness, invalid assignments, conflicts and the server publication switch. A disabled backend feature remains visibly unavailable; this web design phase does not enable publication, import or notifications, and does not change backend endpoints or environment variables.
+
+TanStack Query continues to own identity-scoped server data. Unsaved draft edits are component-local and are not persisted to browser storage. Rota styling lives in `features/workforce/rota/rota.css`; shared clinical document styles are unchanged.
+
+The browser design review uses an isolated loopback API with synthetic staff and schedules, with external API fetches blocked for that preview process. It verifies the desktop planner, search totals, week/list switching, adaptive leave fields, draft-save state and disabled publication. A 390 × 844 viewport review checks the responsive planner and calendar layout. This is a UI review; real production publication remains a separate backend acceptance step.
+
+Verified for this redesign: 89 web tests pass, TypeScript and the optimized production build pass, and ESLint reports only the existing PostCSS default-export warning. Production smoke checks cover authenticated-route redirects, session/CSRF boundaries, disabled demo endpoints, security headers and local asset delivery.
+
+
+The backend integration adds a Published rota tab with a read-only calendar and an authoritative version-bound server readiness check before approval. The approval request uses the reviewed active-head version; the backend still revalidates under its publication transaction. Client checks remain guidance, with backend staff/team eligibility authoritative.
+
+Real FastAPI browser acceptance also verified MFA, facility selection, draft discovery, server readiness, manager approval and the read-only published revision. Its records were confined to an owned disposable database; API requests used the restricted runtime role and outbound application API requests were redirected to that local fixture process. Explicit gateway route/method and version-query tests cover the new endpoints.

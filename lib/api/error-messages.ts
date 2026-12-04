@@ -79,6 +79,8 @@ export const descriptions: Record<string, string> = {
   rota_active_care_team_required: "Choose active care-team roles and departments.",
   rota_role_department_or_profession_mismatch: "A duty's staff member, department and care-team role do not match.",
   rota_profession_qualification_required: "A staff member does not have the profession required by this care-team role.",
+  rota_saved_definition_invalid: "This saved rota has invalid codes, dates or assignments. Review Schedule setup and its duties before publishing.",
+  rota_revision_integrity_failed: "The published schedule could not be verified. Contact support before using it.",
   rota_duty_required: "Add duty intervals before publishing this rota.",
   import_headers_invalid: "The file headers must match the rota CSV template exactly.",
   import_size_invalid: "Choose a CSV or XLSX file no larger than 2 MB.",

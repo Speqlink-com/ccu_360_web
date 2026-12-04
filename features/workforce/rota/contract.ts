@@ -71,3 +71,24 @@ export const resolveSchema = z.object({
     }),
   ),
 });
+
+export const readinessSchema = z.object({
+  draft_version: z.number(),
+  head_version: z.number(),
+  valid: z.boolean(),
+  publishing_enabled: z.boolean(),
+  issues: z.array(z.string()),
+});
+export const currentSchema = z.object({
+  head_version: z.number(),
+  schedule: z
+    .object({
+      id: z.string(),
+      name: z.string(),
+      revision: z.number(),
+      definition: definitionSchema,
+      content_hash: z.string(),
+      created_at: z.string(),
+    })
+    .nullable(),
+});

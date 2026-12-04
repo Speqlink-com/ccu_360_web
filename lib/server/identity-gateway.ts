@@ -71,7 +71,9 @@ export function featureGatewayPath(path: string, method: string) {
       new RegExp(`^connect360/(consultations|directory)/${uuid}$`),
       /^auth\/phone$/,
       /^messaging\/(policy|deliveries|status)$/,
-      /^workforce\/(rota(\/(mine|revisions))?|handovers)$/,
+      /^workforce\/(rota(\/(mine|revisions|current|events\/status))?|handovers)$/,
+      new RegExp(`^workforce/rota/revisions/${uuid}$`),
+      new RegExp(`^workforce/rota/drafts/${uuid}/readiness$`),
       new RegExp(`^workforce/rota/drafts/${uuid}$`),
       new RegExp(`^workforce/cases/${uuid}/responsible$`),
       /^journey\/(queue|shift)$/,
@@ -103,6 +105,7 @@ export function featureGatewayPath(path: string, method: string) {
       new RegExp(`^messaging/deliveries/${uuid}/reconcile$`),
       /^auth\/phone\/(challenges|verify)$/,
       /^workforce\/rota(\/resolve)?$/,
+      new RegExp(`^workforce/rota/events/${uuid}/retry$`),
       new RegExp(`^workforce/rota/drafts/${uuid}/(preview|import|publish)$`),
       new RegExp(`^workforce/cases/${uuid}/(responsible|handovers)$`),
       new RegExp(`^workforce/handovers/${uuid}/acknowledge$`),
@@ -155,6 +158,8 @@ export function featureGatewayPath(path: string, method: string) {
 export function validGatewayQuery(path: string, query: URLSearchParams) {
   const allowed = new Set(["offset", "limit"]);
   const queue = path === "journey/queue";
+  const rotaReadiness = new RegExp(`^workforce/rota/drafts/${uuid}/readiness$`).test(path);
+  if (rotaReadiness) allowed.add("expected_version");
   if (path === "output360/reports") allowed.add("encounter_id");
   if(path === "agent/runs") allowed.add("encounter_id");
   if(/^orchestration\/workflows\/[0-9a-f-]{36}$/.test(path)){allowed.add("history_offset");allowed.add("history_limit");}
@@ -199,6 +204,7 @@ export function validGatewayQuery(path: string, query: URLSearchParams) {
       );
     if (entryQuery && key === "current_only")
       return query.getAll(key).length === 1 && /^(0|1|true|false)$/.test(value);
+    if (rotaReadiness && key === "expected_version" && Number(value) < 1) return false;
     const maximum = key.endsWith("sequence")
       ? Number.MAX_SAFE_INTEGER
       : 99_999_999;

@@ -565,3 +565,24 @@ test('operational metrics and qualification fixtures are never browser gateway r
   assert.equal(allowedGatewayPath('qualification/recovery-fixture',method),false);
  }
 });
+
+
+test("rota publication gateway exposes only explicit snapshot, readiness and repair methods", () => {
+  const id = "00000000-0000-4000-8000-000000000001";
+  for (const path of ["workforce/rota/current", `workforce/rota/revisions/${id}`, `workforce/rota/drafts/${id}/readiness`, "workforce/rota/events/status"]) {
+    assert.equal(allowedGatewayPath(path, "GET"), true);
+    for (const method of ["POST", "PUT", "PATCH", "DELETE"]) assert.equal(allowedGatewayPath(path, method), false);
+  }
+  assert.equal(allowedGatewayPath(`workforce/rota/events/${id}/retry`, "POST"), true);
+  assert.equal(allowedGatewayPath(`workforce/rota/events/${id}/retry`, "GET"), false);
+  assert.equal(allowedGatewayPath("workforce/rota/drafts/not-an-id/readiness", "GET"), false);
+});
+
+
+test("rota readiness query binds exactly one positive draft version", () => {
+  const path = "workforce/rota/drafts/00000000-0000-4000-8000-000000000001/readiness";
+  assert.equal(validGatewayQuery(path, new URLSearchParams("expected_version=1")), true);
+  for (const query of ["expected_version=0", "expected_version=-1", "expected_version=1.5", "expected_version=1&expected_version=2", "expected_version=1&access_token=secret"])
+    assert.equal(validGatewayQuery(path, new URLSearchParams(query)), false);
+  assert.equal(validGatewayQuery("workforce/rota/current", new URLSearchParams("expected_version=1")), false);
+});

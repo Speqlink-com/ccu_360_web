@@ -1,9 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
-import { useIdentity, useLiveQuery } from "@/features/identity/queries";
-import { buttonClasses } from "@/lib/presentation";
+import { Icon } from "@/components/ui/icon";
 import { SideDrawer } from "@/components/ui/side-drawer";
+import { useIdentity, useLiveQuery } from "@/features/identity/queries";
 import { employee } from "@/lib/api/identity-contract";
 import { teamRole } from "@/features/live/journey-contract";
 import {
@@ -11,15 +11,23 @@ import {
   ActionForm,
   Field,
   Notice,
-  Pager,
   QueryState,
-  stamp,
   value,
 } from "@/features/live/shared";
 import { ChoiceLoader, useChoices } from "@/features/live/choices";
-import { draftSchema, slotSchema, type Definition } from "./contract";
-import { localInput, inZone } from "./time";
+import { draftSchema, readinessSchema, type Definition } from "./contract";
+import {
+  conflictingDuties,
+  type Duty,
+  type RotaPerson,
+  validateDuty,
+} from "./calendar";
+import { ScheduleBoard } from "./board";
+import { DutyDrawer } from "./duty-drawer";
+import { RotaSetup } from "./setup";
 import { ImportForm } from "./import-form";
+import { descriptions } from "@/lib/api/error-messages";
+
 export function RotaEditor({
   id,
   headVersion,
@@ -36,17 +44,11 @@ export function RotaEditor({
   const org = useIdentity().data!.organization_id!;
   const query = useLiveQuery(org, `workforce/rota/drafts/${id}`, draftSchema);
   return (
-    <SideDrawer
-      title="Rota editor"
-      subtitle={query.data?.name ?? "Loading draft"}
-      eyebrow="WORKFORCE"
-      closeLabel="Close rota editor"
-      onClose={close}
-    >
+    <>
       <QueryState query={query} />
       {query.data && (
         <DraftEditor
-          key={query.data.version}
+          key={id}
           draft={query.data}
           headVersion={headVersion}
           publishing={publishing}
@@ -54,10 +56,9 @@ export function RotaEditor({
           close={close}
         />
       )}
-    </SideDrawer>
+    </>
   );
 }
-
 function DraftEditor({
   draft,
   headVersion,
@@ -72,13 +73,18 @@ function DraftEditor({
   close: () => void;
 }) {
   const org = useIdentity().data!.organization_id!;
+  const [saved, setSaved] = useState(draft);
   const [definition, setDefinition] = useState<Definition>(draft.definition);
   const [name, setName] = useState(draft.name);
-  const [editing, setEditing] = useState<z.infer<typeof slotSchema> | null>(
+  const [tab, setTab] = useState<"schedule" | "setup" | "review">("schedule");
+  const [dialog, setDialog] = useState<"save" | "import" | "publish" | null>(
     null,
   );
-  const [slotOffset, setSlotOffset] = useState(0);
-  const [dirty, setDirty] = useState(false);
+  const [selection, setSelection] = useState<{
+    slot?: Duty;
+    person?: string;
+    day?: string;
+  } | null>(null);
   const [localError, setLocalError] = useState<Error | null>(null);
   const roles = useChoices(org, "workforce/roles", teamRole);
   const people = useChoices(org, `identity/providers/${org}/members`, employee);
@@ -88,465 +94,577 @@ function DraftEditor({
       .filter((p) => p.status === "active" && p.role !== "provider_admin") ??
     [];
   const allRoles =
-    roles.data?.pages.flatMap((p) => p.items).filter((p) => p.active) ?? [];
-  const labels = new Map(allPeople.map((p) => [p.id, p.display_name]));
+    roles.data?.pages.flatMap((p) => p.items).filter((r) => r.active) ?? [];
+  const directoryReady =
+    !people.hasNextPage &&
+    !roles.hasNextPage &&
+    !people.isPending &&
+    !roles.isPending &&
+    !people.error &&
+    !roles.error;
+  const stale = draft.version > saved.version;
+  const schedulePeople: RotaPerson[] = [...allPeople];
+  for (const slot of definition.slots) {
+    if (!schedulePeople.some((person) => person.id === slot.membership_id)) {
+      const known = people.data?.pages
+        .flatMap((page) => page.items)
+        .find((person) => person.id === slot.membership_id);
+      schedulePeople.push({
+        id: slot.membership_id,
+        display_name:
+          known?.display_name ??
+          `Unavailable staff · ${slot.membership_id.slice(-6)}`,
+        role: known?.role ?? "unavailable",
+      });
+    }
+  }
+  const dirty =
+    name !== saved.name ||
+    JSON.stringify(definition) !== JSON.stringify(saved.definition);
+  const readiness = useLiveQuery(
+    org,
+    `workforce/rota/drafts/${saved.id}/readiness?expected_version=${saved.version}`,
+    readinessSchema,
+    tab === "review" && !dirty && !stale,
+  );
+  const serverReady =
+    !!readiness.data?.valid &&
+    !!readiness.data?.publishing_enabled &&
+    !readiness.error;
+  const conflicts = conflictingDuties(definition.slots);
+  const invalid = definition.slots.filter(
+    (slot) =>
+      validateDuty(slot, definition) ||
+      (slot.kind !== "leave" &&
+        !allRoles.some((role) => role.id === slot.role_id)) ||
+      (slot.replaces_key &&
+        !definition.slots.some((other) => other.key === slot.replaces_key)),
+  );
+  const unavailable = definition.slots.filter(
+    (slot) => !allPeople.some((person) => person.id === slot.membership_id),
+  );
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    const guardNavigation = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const link =
+        event.target instanceof Element
+          ? event.target.closest("a[href]")
+          : null;
+      if (
+        !(link instanceof HTMLAnchorElement) ||
+        link.target === "_blank" ||
+        link.hasAttribute("download")
+      )
+        return;
+      const destination = new URL(link.href, window.location.href);
+      if (
+        destination.href === window.location.href ||
+        (destination.pathname === location.pathname &&
+          destination.search === location.search)
+      )
+        return;
+      if (!window.confirm("Leave this rota and discard unsaved changes?")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", warn);
+    document.addEventListener("click", guardNavigation, true);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("click", guardNavigation, true);
+    };
+  }, [dirty]);
   const set = (next: Definition) => {
     setDefinition(next);
-    setDirty(true);
     setLocalError(null);
   };
+  const exit = () => {
+    if (
+      !dirty ||
+      window.confirm("Leave this rota and discard unsaved changes?")
+    )
+      close();
+  };
+  const complete =
+    definition.slots.length > 0 &&
+    !invalid.length &&
+    !conflicts.size &&
+    !unavailable.length &&
+    directoryReady &&
+    !stale;
   return (
-    <div className="space-y-5">
-      <div className="live-field">
-        <label htmlFor="rota-name">Rota name</label>
-        <input
-          id="rota-name"
-          value={name}
-          maxLength={120}
-          onChange={(e) => {
-            setName(e.target.value);
-            setDirty(true);
-          }}
-        />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="live-field">
-          <label htmlFor="rota-zone">Facility timezone</label>
-          <input
-            id="rota-zone"
-            value={definition.timezone}
-            onChange={(e) => set({ ...definition, timezone: e.target.value })}
-          />
-        </div>
-        <div className="live-field">
-          <label htmlFor="rota-lead">Handover lead (minutes)</label>
-          <input
-            id="rota-lead"
-            type="number"
-            min={5}
-            max={240}
-            value={definition.handover_lead_minutes}
-            onChange={(e) =>
-              set({
-                ...definition,
-                handover_lead_minutes: Number(e.target.value),
-              })
-            }
-          />
-        </div>
-      </div>
-      <section className="rounded-xl border border-border p-4 space-y-3">
-        <h3>Shift codes</h3>
-        {definition.shift_codes.map((s, index) => (
-          <div
-            className="flex flex-wrap items-center justify-between gap-2"
-            key={s.code}
+    <div className="rota-planner">
+      <header className="rota-planner-header">
+        <div className="rota-planner-identity">
+          <button
+            type="button"
+            className="rota-back"
+            onClick={exit}
+            aria-label="Back to rota library"
           >
-            <strong>
-              {s.code} · {s.label}
-            </strong>
-            <button
-              className={buttonClasses.secondarySmall}
-              type="button"
-              onClick={() =>
-                set({
-                  ...definition,
-                  shift_codes: definition.shift_codes.filter(
-                    (_, i) => i !== index,
-                  ),
-                })
-              }
-            >
-              Remove
-            </button>
+            <Icon name="left" outline />
+          </button>
+          <div>
+            <p className="rota-kicker">FACILITY ROTA / DRAFT {saved.version}</p>
+            <h2>{name || "Untitled rota"}</h2>
+            <span className={`rota-save-status ${dirty ? "is-dirty" : ""}`}>
+              <i />
+              {dirty ? "Unsaved changes" : "All changes saved"}
+            </span>
           </div>
-        ))}
-        <form
-          className="live-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            const code = value(data, "code").toUpperCase();
-            if (definition.shift_codes.some((c) => c.code === code))
-              return setLocalError(
-                new Error("This shift code already exists."),
-              );
-            set({
-              ...definition,
-              shift_codes: [
-                ...definition.shift_codes,
-                { code, label: value(data, "label") },
-              ],
-            });
-            e.currentTarget.reset();
-          }}
-        >
-          <Field
-            name="code"
-            label="Code"
-            maxLength={40}
-            pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,39}"
-          />
-          <Field name="label" label="Meaning" minLength={2} maxLength={120} />
-          <button className={buttonClasses.secondary} type="submit">
-            Add shift code
-          </button>
-        </form>
-      </section>
-      <section className="rounded-xl border border-border p-4 space-y-3">
-        <h3>Specialties & qualifications</h3>
-        {definition.specialties.map((s, index) => (
-          <div key={s.code} className="space-y-2">
-            <strong>
-              {s.code} · {s.label}
-            </strong>
-            <p>
-              {s.qualified_membership_ids
-                .map((id) => labels.get(id) ?? "Staff")
-                .join(", ")}
-            </p>
-            <button
-              type="button"
-              className={buttonClasses.secondarySmall}
-              onClick={() =>
-                set({
-                  ...definition,
-                  specialties: definition.specialties.filter(
-                    (_, i) => i !== index,
-                  ),
-                })
-              }
-            >
-              Remove specialty
-            </button>
-          </div>
-        ))}
-        <form
-          className="live-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            const code = value(data, "code").toUpperCase();
-            if (definition.specialties.some((c) => c.code === code))
-              return setLocalError(
-                new Error("This specialty code already exists."),
-              );
-            set({
-              ...definition,
-              specialties: [
-                ...definition.specialties,
-                {
-                  code,
-                  label: value(data, "label"),
-                  qualified_membership_ids: data
-                    .getAll("qualified")
-                    .map(String),
-                },
-              ],
-            });
-            e.currentTarget.reset();
-          }}
-        >
-          <Field
-            name="code"
-            label="Specialty code"
-            maxLength={40}
-            pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,39}"
-          />
-          <Field
-            name="label"
-            label="Specialty name"
-            minLength={2}
-            maxLength={120}
-          />
-          <fieldset className="max-h-44 overflow-auto space-y-2">
-            <legend>Qualified staff</legend>
-            {allPeople.map((p) => (
-              <label key={p.id} className="flex gap-2">
-                <input type="checkbox" name="qualified" value={p.id} />
-                {p.display_name}
-              </label>
-            ))}
-          </fieldset>
-          <ChoiceLoader query={people} />
-          <button className={buttonClasses.secondary} type="submit">
-            Add specialty
-          </button>
-        </form>
-      </section>
-      <section className="space-y-3">
-        <h3>Duty intervals · {definition.slots.length}</h3>
-        <p className="account-card-note">
-          Enter times in your browser timezone. Saved offsets use the facility
-          timezone.
-        </p>
-        <ChoiceLoader query={roles} />
-        <ChoiceLoader query={people} />
-        <div className="max-h-80 overflow-auto space-y-2">
-          {definition.slots.slice(slotOffset, slotOffset + 8).map((s) => (
-            <div key={s.key} className="rounded-lg border border-border p-3">
-              <strong>
-                {labels.get(s.membership_id) ?? "Staff"} · {s.shift_code}
-              </strong>
-              <p>
-                {s.kind.replaceAll("_", " ")} · {stamp(s.starts_at)} –{" "}
-                {stamp(s.ends_at)}
-              </p>
-              {s.replaces_key && <small>Approved substitute</small>}
-              <div className="flex gap-2 mt-2">
-                <button
-                  type="button"
-                  className={buttonClasses.secondarySmall}
-                  onClick={() => setEditing(s)}
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  className={buttonClasses.secondarySmall}
-                  onClick={() => {
-                    set({
-                      ...definition,
-                      slots: definition.slots.filter((v) => v.key !== s.key),
-                    });
-                    setSlotOffset(0);
-                  }}
-                >
-                  Remove
-                </button>
-              </div>
-            </div>
-          ))}
         </div>
-        <Pager
-          offset={slotOffset}
-          count={Math.min(Math.max(0, definition.slots.length - slotOffset), 8)}
-          size={8}
-          hasMore={slotOffset + 8 < definition.slots.length}
-          change={setSlotOffset}
-        />
-        <form
-          key={editing?.key ?? "new-slot"}
-          className="live-form rounded-xl border border-border p-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            try {
-              const data = new FormData(e.currentTarget);
-              const kind = value(data, "kind") as z.infer<
-                typeof slotSchema
-              >["kind"];
-              const role = allRoles.find(
-                (r) => r.id === value(data, "role_id"),
-              );
-              const slot = {
-                key: editing?.key ?? crypto.randomUUID(),
-                membership_id: value(data, "membership_id"),
-                kind,
-                shift_code: value(data, "shift_code"),
-                role_id: kind === "leave" ? null : (role?.id ?? null),
-                department_id:
-                  kind === "leave" ? null : (role?.department_id ?? null),
-                specialty: kind === "leave" ? "" : value(data, "specialty"),
-                starts_at: inZone(
-                  value(data, "starts_at"),
-                  definition.timezone,
-                ),
-                ends_at: inZone(value(data, "ends_at"), definition.timezone),
-                replaces_key:
-                  kind === "leave" ? null : value(data, "replaces_key") || null,
-              };
-              set({
-                ...definition,
-                slots: editing
-                  ? definition.slots.map((s) =>
-                      s.key === editing.key ? slot : s,
-                    )
-                  : [...definition.slots, slot],
-              });
-              setEditing(null);
-              e.currentTarget.reset();
-            } catch {
-              setLocalError(new Error("Check the timezone and shift times."));
-            }
-          }}
-        >
-          <h4>{editing ? "Edit duty" : "Add duty or leave"}</h4>
-          <Field
-            name="membership_id"
-            label="Staff"
-            defaultValue={editing?.membership_id}
+        <div className="rota-primary-actions">
+          <button
+            type="button"
+            className="rota-secondary-button"
+            onClick={() => setDialog("save")}
+            disabled={!dirty || stale}
           >
-            <option value="">Select staff</option>
-            {allPeople.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.display_name}
-              </option>
-            ))}
-          </Field>
-          <Field
-            name="kind"
-            label="Coverage type"
-            defaultValue={editing?.kind ?? "covering"}
-          >
-            <option value="covering">Covering team</option>
-            <option value="on_call">Specialty on-call</option>
-            <option value="backup">Approved backup</option>
-            <option value="leave">Leave</option>
-          </Field>
-          <Field
-            name="role_id"
-            label="Care-team role (duties only)"
-            defaultValue={editing?.role_id ?? ""}
-            required={false}
-          >
-            <option value="">No duty role</option>
-            {allRoles.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </Field>
-          <Field
-            name="shift_code"
-            label="Shift code"
-            defaultValue={editing?.shift_code}
-          >
-            <option value="">Select code</option>
-            {definition.shift_codes.map((s) => (
-              <option key={s.code} value={s.code}>
-                {s.code} · {s.label}
-              </option>
-            ))}
-          </Field>
-          <Field
-            name="specialty"
-            label="Specialty"
-            defaultValue={editing?.specialty ?? ""}
-            required={false}
-          >
-            <option value="">General coverage</option>
-            {definition.specialties.map((s) => (
-              <option key={s.code} value={s.code}>
-                {s.label}
-              </option>
-            ))}
-          </Field>
-          <Field
-            name="starts_at"
-            label="Starts at (your timezone)"
-            type="datetime-local"
-            defaultValue={editing ? localInput(editing.starts_at) : undefined}
-          />
-          <Field
-            name="ends_at"
-            label="Ends at (your timezone)"
-            type="datetime-local"
-            defaultValue={editing ? localInput(editing.ends_at) : undefined}
-          />
-          <Field
-            name="replaces_key"
-            label="Substitutes for"
-            defaultValue={editing?.replaces_key ?? ""}
-            required={false}
-          >
-            <option value="">No substitution</option>
-            {definition.slots
-              .filter(
-                (s) =>
-                  s.key !== editing?.key &&
-                  s.kind !== "leave" &&
-                  !s.replaces_key,
-              )
-              .map((s) => (
-                <option key={s.key} value={s.key}>
-                  {labels.get(s.membership_id) ?? "Staff"} · {s.shift_code} ·{" "}
-                  {stamp(s.starts_at)}
-                </option>
-              ))}
-          </Field>
-          <button type="submit" className={buttonClasses.secondary}>
-            {editing ? "Update duty" : "Add duty"}
+            Save draft
           </button>
-          {editing && (
-            <button
-              type="button"
-              className={buttonClasses.secondary}
-              onClick={() => setEditing(null)}
-            >
-              Cancel edit
-            </button>
-          )}
-        </form>
-      </section>
-      <Notice error={localError} />
-      <ActionForm
-        scope={org}
-        path={`workforce/rota/drafts/${draft.id}`}
-        method="PUT"
-        label="Save draft"
-        body={(data) => ({
-          name,
-          definition,
-          expected_version: draft.version,
-          reason: value(data, "reason"),
-        })}
-      >
-        <Field
-          name="reason"
-          label="Change reason"
-          minLength={10}
-          maxLength={500}
-        />
-      </ActionForm>
-      {dirty && (
-        <p role="status">Save changes before importing or publishing.</p>
+          <button
+            type="button"
+            className="rota-primary-button"
+            onClick={() => setTab("review")}
+          >
+            <Icon name="shield" size={19} /> Review & publish
+          </button>
+        </div>
+      </header>
+      {stale && (
+        <div className="rota-stale-notice" role="status">
+          <span>
+            A newer version was saved by another administrator. Reload it before
+            saving or publishing.
+          </span>
+          <button
+            type="button"
+            className="rota-text-button"
+            onClick={() => {
+              if (
+                !dirty ||
+                window.confirm(
+                  "Load the latest saved version and discard your unsaved changes?",
+                )
+              ) {
+                setSaved(draft);
+                setName(draft.name);
+                setDefinition(draft.definition);
+                setSelection(null);
+                setDialog(null);
+              }
+            }}
+          >
+            Load latest version
+          </button>
+        </div>
       )}
-      {!dirty && (
-        <>
-          <ImportForm draft={draft} enabled={importing} />
+      <div className="rota-summary-strip">
+        <div>
+          <Icon name="team" size={23} />
+          <span>
+            <b>{new Set(definition.slots.map((s) => s.membership_id)).size}</b>{" "}
+            Scheduled staff
+          </span>
+        </div>
+        <div>
+          <Icon name="clock" size={23} outline />
+          <span>
+            <b>{definition.slots.filter((s) => s.kind !== "leave").length}</b>{" "}
+            Duty assignments
+          </span>
+        </div>
+        <div>
+          <Icon name="handover" size={23} outline />
+          <span>
+            <b>{definition.slots.filter((s) => s.kind === "on_call").length}</b>{" "}
+            On-call duties
+          </span>
+        </div>
+        <div className={conflicts.size ? "has-warning" : ""}>
+          <Icon name="shield" size={23} />
+          <span>
+            <b>{conflicts.size}</b> Overlapping duties
+          </span>
+        </div>
+      </div>
+      <div className="rota-workspace-nav">
+        <nav aria-label="Rota workspace">
+          {(
+            [
+              ["schedule", "Schedule"],
+              ["setup", "Schedule setup"],
+              ["review", "Review & publish"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-current={tab === id ? "page" : undefined}
+              onClick={() => setTab(id)}
+            >
+              {label}
+              {id === "review" && conflicts.size > 0 && <i>{conflicts.size}</i>}
+            </button>
+          ))}
+        </nav>
+        <div>
+          <button
+            type="button"
+            className="rota-text-button"
+            onClick={() => setDialog("import")}
+            disabled={dirty}
+          >
+            Import rota
+          </button>
+          <button
+            type="button"
+            className="rota-add-duty"
+            onClick={() => setSelection({})}
+          >
+            <Icon name="plus" size={16} outline /> Add duty
+          </button>
+        </div>
+      </div>
+      <div className="rota-choice-status">
+        <ChoiceLoader query={people} />
+        <ChoiceLoader query={roles} />
+      </div>
+      {tab === "schedule" && (
+        <ScheduleBoard
+          definition={definition}
+          people={schedulePeople}
+          roles={allRoles}
+          loading={people.isPending}
+          add={(person, day) => setSelection({ person, day })}
+          edit={(slot) => setSelection({ slot })}
+        />
+      )}
+      {tab === "setup" && (
+        <section className="rota-setup-panel">
+          <div className="rota-section-title">
+            <Icon name="settings" size={27} />
+            <div>
+              <h3>Build your scheduling rules</h3>
+              <p>Shift codes, specialties and facility preferences.</p>
+            </div>
+          </div>
+          <RotaSetup
+            name={name}
+            setName={setName}
+            definition={definition}
+            set={set}
+            people={allPeople}
+            onError={setLocalError}
+          />
+        </section>
+      )}
+      {tab === "review" && (
+        <section className="rota-review">
+          <div className="rota-review-main">
+            <span className="rota-review-seal">
+              <Icon name="shield" size={38} />
+            </span>
+            <p className="rota-kicker">RELEASE CHECK</p>
+            <h3>
+              One shared schedule.
+              <br />A clear handover.
+            </h3>
+            <p>
+              Review this draft before replacing the facility’s active rota.
+            </p>
+            <ul className="rota-checklist">
+              <li data-ok={definition.slots.length > 0}>
+                <Icon
+                  name={definition.slots.length ? "check" : "clock"}
+                  outline
+                />
+                <span>
+                  {definition.slots.length
+                    ? `${definition.slots.length} duties prepared`
+                    : "Add at least one duty"}
+                </span>
+              </li>
+              <li data-ok={!dirty}>
+                <Icon name={dirty ? "clock" : "check"} outline />
+                <span>
+                  {dirty
+                    ? "Save your latest changes"
+                    : `Draft version ${saved.version} saved`}
+                </span>
+              </li>
+              <li data-ok={!conflicts.size}>
+                <Icon name={conflicts.size ? "clock" : "check"} outline />
+                <span>
+                  {conflicts.size
+                    ? `${conflicts.size} overlapping duties to review`
+                    : "No overlapping duties detected"}
+                </span>
+              </li>
+              <li
+                data-ok={
+                  !!directoryReady && !invalid.length && !unavailable.length
+                }
+              >
+                <Icon
+                  name={
+                    !directoryReady || invalid.length || unavailable.length
+                      ? "clock"
+                      : "check"
+                  }
+                  outline
+                />
+                <span>
+                  {!directoryReady
+                    ? "Load the complete staff and care-team directory"
+                    : invalid.length || unavailable.length
+                      ? "Review missing staff, shift codes or team assignments"
+                      : "Duty assignments checked"}
+                </span>
+              </li>
+              <li data-ok={publishing}>
+                <Icon name={publishing ? "check" : "clock"} outline />
+                <span>
+                  {publishing
+                    ? "Publication enabled"
+                    : "Publication not enabled for this facility"}
+                </span>
+              </li>
+            </ul>
+            {!dirty && (
+              <div className="rota-server-review">
+                <QueryState query={readiness} />
+                {readiness.data?.issues.map((issue) => (
+                  <p key={issue} role="status">
+                    {descriptions[issue] ?? "Review this rota’s configuration and duty assignments."}
+                  </p>
+                ))}
+              </div>
+            )}
+            <div className="rota-review-actions">
+              {dirty ? (
+                <button
+                  type="button"
+                  className="rota-primary-button"
+                  onClick={() => setDialog("save")}
+                >
+                  Save draft first
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="rota-primary-button"
+                  disabled={!publishing || !complete || !serverReady}
+                  onClick={() => setDialog("publish")}
+                >
+                  <Icon name="shield" size={18} /> Approve & publish
+                </button>
+              )}
+              <button
+                type="button"
+                className="rota-text-button"
+                onClick={() => setTab("schedule")}
+              >
+                Return to schedule
+              </button>
+            </div>
+            {!publishing && (
+              <p className="rota-activation-note">
+                Drafting is available. Publishing needs platform activation;
+                your draft will be retained.
+              </p>
+            )}
+          </div>
+          <aside className="rota-review-aside">
+            <h4>Publication details</h4>
+            <dl>
+              <div>
+                <dt>Facility timezone</dt>
+                <dd>{definition.timezone}</dd>
+              </div>
+              <div>
+                <dt>Shift codes</dt>
+                <dd>{definition.shift_codes.length}</dd>
+              </div>
+              <div>
+                <dt>Specialties</dt>
+                <dd>{definition.specialties.length}</dd>
+              </div>
+              <div>
+                <dt>Handover lead</dt>
+                <dd>{definition.handover_lead_minutes} minutes</dd>
+              </div>
+              <div>
+                <dt>Active schedule revision</dt>
+                <dd>{headVersion || "No active schedule"}</dd>
+              </div>
+            </dl>
+            <p>
+              Publication records your approval and replaces the active
+              schedule. Patient-file permissions continue to follow care-team
+              roles.
+            </p>
+            <ActionButton
+              scope={org}
+              path={`workforce/rota/drafts/${saved.id}`}
+              method="DELETE"
+              body={{
+                expected_version: saved.version,
+                reason: "Archived unused rota draft from workforce editor",
+              }}
+              confirm="Archive this draft? Published schedules remain available."
+              onSuccess={close}
+            >
+              Archive draft
+            </ActionButton>
+          </aside>
+        </section>
+      )}
+      <Notice error={localError} />
+      {selection && (
+        <DutyDrawer
+          definition={definition}
+          people={allPeople}
+          roles={allRoles}
+          selected={selection}
+          close={() => setSelection(null)}
+          save={(slot) =>
+            set({
+              ...definition,
+              slots: definition.slots.some((s) => s.key === slot.key)
+                ? definition.slots.map((s) => (s.key === slot.key ? slot : s))
+                : [...definition.slots, slot],
+            })
+          }
+          remove={(key) =>
+            set({
+              ...definition,
+              slots: definition.slots.filter((s) => s.key !== key),
+            })
+          }
+        />
+      )}
+      {dialog === "save" && (
+        <SideDrawer
+          closeLabel="Close draft save"
+          title="Save rota draft"
+          subtitle="Record what changed before saving this version."
+          eyebrow="ROTA / SAVE"
+          onClose={() => setDialog(null)}
+          className="rota-duty-drawer"
+        >
           <ActionForm
             scope={org}
-            path={`workforce/rota/drafts/${draft.id}/publish`}
-            label="Approve & publish rota"
-            disabled={!publishing}
+            path={`workforce/rota/drafts/${saved.id}`}
+            method="PUT"
+            label="Save changes"
+            reset={false}
+            disabled={stale}
             body={(data) => ({
-              expected_version: draft.version,
-              expected_head_version: headVersion,
+              name,
+              definition,
+              expected_version: saved.version,
+              reason: value(data, "reason"),
+            })}
+            onSuccess={(result) => {
+              const next = draftSchema.parse(result);
+              setSaved(next);
+              setName(next.name);
+              setDefinition(next.definition);
+              setDialog(null);
+            }}
+          >
+            <Field
+              name="reason"
+              label="Change reason"
+              minLength={10}
+              maxLength={500}
+            />
+            <p className="rota-form-note">
+              {definition.slots.length} duties · expected draft version{" "}
+              {saved.version}
+            </p>
+          </ActionForm>
+        </SideDrawer>
+      )}
+      {dialog === "import" && (
+        <SideDrawer
+          closeLabel="Close rota import"
+          title="Import a rota"
+          subtitle="Validate your file before applying its duties."
+          eyebrow="ROTA / IMPORT"
+          onClose={() => setDialog(null)}
+          className="rota-duty-drawer"
+        >
+          {!importing && (
+            <p className="rota-activation-note">
+              Import is not enabled. Download the template and prepare your
+              schedule, or add duties in the planner.
+            </p>
+          )}
+          <ImportForm
+            draft={saved}
+            enabled={importing && !stale}
+            onApplied={(next) => {
+              setSaved(next);
+              setName(next.name);
+              setDefinition(next.definition);
+              setDialog(null);
+            }}
+          />
+        </SideDrawer>
+      )}
+      {dialog === "publish" && (
+        <SideDrawer
+          closeLabel="Close rota publication"
+          title="Approve & publish"
+          subtitle={name}
+          eyebrow="ROTA / PUBLICATION"
+          onClose={() => setDialog(null)}
+          className="rota-duty-drawer"
+        >
+          <ActionForm
+            scope={org}
+            path={`workforce/rota/drafts/${saved.id}/publish`}
+            label="Publish facility rota"
+            disabled={!publishing || dirty || !complete || !serverReady}
+            body={(data) => ({
+              expected_version: saved.version,
+              expected_head_version:
+                readiness.data?.head_version ?? headVersion,
               approved: true,
               reason: value(data, "reason"),
             })}
             onSuccess={close}
             successMessage="Rota published."
           >
+            <p>
+              This replaces the current facility schedule with{" "}
+              {definition.slots.length} duty assignments.
+            </p>
             <Field
               name="reason"
               label="Approval reason"
               minLength={10}
               maxLength={500}
             />
-            {!publishing && (
-              <p>Rota publication is awaiting server activation.</p>
-            )}
-            <p>
-              Publication replaces the active facility schedule. Care-team
-              permissions are preserved.
-            </p>
           </ActionForm>
-        </>
+        </SideDrawer>
       )}
-      <ActionButton
-        scope={org}
-        path={`workforce/rota/drafts/${draft.id}`}
-        method="DELETE"
-        body={{
-          expected_version: draft.version,
-          reason: "Archived unused rota draft from workforce editor",
-        }}
-        confirm="Archive this draft? Published schedules remain available."
-        onSuccess={close}
-      >
-        Archive draft
-      </ActionButton>
     </div>
   );
 }
