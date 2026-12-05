@@ -4,6 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import "./collaboration.css";
 import "./workspace.css";
+import "./selects.css";
 import { AppProvider } from "@/providers/app-provider";
 import { RouteTransitionLoader } from "@/components/ui/route-transition-loader";
 export const metadata: Metadata = {

@@ -1,0 +1,24 @@
+/* Native selects share the supplied indicator, including fields inside modal dialogs.
+   Component background shorthands must not restore the browser's default arrow. */
+select:not([multiple]):not([size]),
+select:not([multiple])[size="1"] {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("/icons/dropdown-icon.webp") !important;
+  background-size: 14px 7px !important;
+  background-repeat: no-repeat !important;
+  background-position: right 14px center !important;
+  padding-right: 40px !important;
+}
+select[multiple],
+select[size]:not([size="1"]) {
+  background-image: none !important;
+}
+@media (forced-colors: active) {
+  select:not([multiple]):not([size]),
+  select:not([multiple])[size="1"] {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none !important;
+  }
+}

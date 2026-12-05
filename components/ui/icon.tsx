@@ -120,7 +120,7 @@ export function Icon({
   outline?: boolean;
 }) {
   const Component = icons[name];
-  if (!outline && approvedAssets[name])
+  if ((!outline || name === "down") && approvedAssets[name])
     return (
       <span
         className={`asset-icon ${className}`}

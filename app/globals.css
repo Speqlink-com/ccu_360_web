@@ -2073,7 +2073,7 @@ td small {
 .live-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .live-field, .clinical-field { display: flex; flex-direction: column; gap: 8px; margin: 0 0 18px; text-align: left; }
 .live-field > span, .live-field > label { font-weight: 600; font-size: 14px; }
-.live-form input:not([type=checkbox]), .live-form select, .live-form textarea, .live-field input, .live-field select, .facility-picker select, .custom-field input, .custom-field select, .custom-field textarea { width: 100%; min-height: 44px; padding: 11px 12px; background: white; border: 1px solid #cfdbe1; border-radius: 8px; color: var(--ink); font-size: 15px; }
+.live-form input:not([type=checkbox]):not([type=radio]), .live-form select, .live-form textarea, .live-field input, .live-field select, .facility-picker select, .custom-field input, .custom-field select, .custom-field textarea { width: 100%; min-height: 44px; padding: 11px 12px; background: white; border: 1px solid #cfdbe1; border-radius: 8px; color: var(--ink); font-size: 15px; }
 .live-form textarea, .custom-field textarea { resize: vertical; }
 .live-field input[type=color] { height: 48px; padding: 4px; }
 .live-form .option-grid { padding: 16px; border: 1px solid var(--line); border-radius: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0 20px; }

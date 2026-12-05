@@ -1058,8 +1058,15 @@
 .rota-review-aside button {
   font-size: 13px;
 }
+.rota-duty-drawer {
+  width: min(540px, 100%);
+  max-width: 100%;
+}
 .rota-duty-drawer .side-drawer-content {
-  width: min(100vw, 540px);
+  width: 100%;
+}
+.rota-duty-drawer .side-drawer-body {
+  overflow-wrap: anywhere;
 }
 .rota-duty-drawer .live-field {
   font-size: 13px;
@@ -1069,7 +1076,7 @@
 }
 .rota-form-pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 .rota-kind-picker {
@@ -1098,8 +1105,21 @@
   border-color: currentColor;
   box-shadow: 0 0 0 1px currentColor;
 }
-.rota-kind-picker input {
+.rota-duty-drawer .rota-kind-picker input[type="radio"] {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
   accent-color: #007f7b;
+  box-shadow: none;
+}
+@media (max-width: 600px) {
+  .rota-duty-drawer .rota-form-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .rota-form-note {
   font-size: 13px;

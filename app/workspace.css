@@ -1096,6 +1096,8 @@
   margin: 0;
   padding: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
   border: 0;
   border-radius: 0;
   background: #fff;
@@ -1119,7 +1121,23 @@
   animation: side-drawer-backdrop-out 240ms ease both;
 }
 .side-drawer-content {
+  width: 100%;
+  min-width: 0;
   min-height: 100%;
+}
+.side-drawer-header > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.side-drawer-body,
+.side-drawer .live-form,
+.side-drawer .live-field {
+  min-width: 0;
+}
+.side-drawer .live-field :is(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .side-drawer-header {
   position: sticky;
@@ -1204,7 +1222,7 @@
   font-size: 13px;
   font-weight: 650;
 }
-.side-drawer .live-form :is(input:not([type=checkbox]), select) {
+.side-drawer .live-form :is(input:not([type=checkbox]):not([type=radio]), select) {
   min-height: 46px;
   border-color: #c9ddd8;
   border-radius: 6px;
@@ -1366,7 +1384,7 @@
   background: #e1e9f0;
   color: #3b566b;
 }
-.workspace .live-form input:not([type="checkbox"]),
+.workspace .live-form input:not([type="checkbox"]):not([type="radio"]),
 .workspace .live-form select,
 .workspace .live-form textarea,
 .workspace .live-field input,
@@ -3269,7 +3287,7 @@
 .workforce-vocabulary-title strong { color: #145f5a; font-size: 14px; font-weight: 700; }
 .workforce-vocabulary-title small { color: #5e827c; font-size: 12px; }
 .workforce-vocabulary-open { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; color: var(--teal-dark); font-size: 12px; font-weight: 700; white-space: nowrap; }
-.workforce-vocabulary[open] .workforce-vocabulary-open svg { transform: rotate(180deg); }
+.workforce-vocabulary[open] .workforce-vocabulary-open :is(svg, .asset-icon) { transform: rotate(180deg); }
 .workforce-vocabulary-body { padding: 18px 20px 20px; border-top: 1px solid #d8ebe6; }
 .workforce-vocabulary-body > p { margin-bottom: 17px; color: #5e7875; font-size: 12px; line-height: 1.5; }
 .workforce-vocabulary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 18px; }
@@ -3454,7 +3472,7 @@
 .workspace .web-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 40px; padding: 8px 11px; border: 1px solid #c7dfd7; border-radius: 4px; background: #fff; color: #193e45; font-size: 13px; font-weight: 500; text-align: left; }
 .workspace .web-select-trigger:hover { border-color: #8dbfb2; background: #f9fdfb; }
 .workspace .web-select-trigger[aria-expanded=true] { border-color: var(--teal); box-shadow: 0 0 0 2px #008f8725; }
-.workspace .web-select-trigger svg { flex: 0 0 auto; color: var(--teal-dark); }
+.workspace .web-select-trigger :is(svg, .asset-icon) { flex: 0 0 auto; color: var(--teal-dark); }
 .workspace .web-select-value { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: 0 !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; opacity: 0 !important; }
 .workspace .web-select-menu { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; max-height: 235px; overflow-y: auto; padding: 4px; border: 1px solid #bddbd2; border-radius: 5px; background: #fff; box-shadow: 0 12px 25px #083f3830; scrollbar-width: thin; scrollbar-color: #98c8ba transparent; }
 .workspace .web-select-option { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 36px; padding: 8px 10px; border: 0; border-radius: 3px; background: #fff; color: #254d4a; font-size: 12px; font-weight: 550; text-align: left; }
