@@ -76,14 +76,14 @@ export function ConnectPage() {
     </nav>
   );
   if (mode === "consultations" && clinical) return <>
-    <Heading title="Connect 360" detail="Structured consultation requests and care-team responses." />
+    <Heading title="Messages" detail="Structured consultation requests and care-team responses." />
     {modeNavigation}
     <ConsultationsPage encounterId={encounter.success ? encounter.data : undefined} />
   </>;
   return (
     <>
       <Heading
-        title="Connect 360"
+        title="Messages"
         detail="Private conversations with colleagues across your facility."
         actions={
           <div

@@ -67,7 +67,7 @@ function AssistantWorkspace({ encounterId }: { encounterId: string }) {
       <QueryState query={caps} />
       {caps.data && !active && (
         <p>
-          Assistant activation is pending. Your patient ledger and team
+          Assistant activation is pending. Your patient record and team
           workflows remain available.
         </p>
       )}

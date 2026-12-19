@@ -1,5 +1,5 @@
 export const descriptions: Record<string, string> = {
-  output_generation_disabled: "Output360 generation is awaiting activation. Your patient ledger remains available.",
+  output_generation_disabled: "Report generation is awaiting activation. Your patient record remains available.",
   output_storage_not_configured: "Secure document storage and approved retention need to be configured by your administrator.",
   output_current_role_required: "Your current care-team assignment must include report export access. Review and attestation also require professional attestation access.",
   output_source_changed: "Source records changed after this draft. Prepare a new revision before finalizing.",
@@ -47,10 +47,10 @@ export const descriptions: Record<string, string> = {
   integration_mapping_immutable: "This source pair already maps to another journey. Escalate the identity correction for review.",
   integration_event_not_releasable: "This source event cannot be released. Verify its current revision and quarantine reason.",
   integration_source_disabled: "The integration source is disabled. Contact your facility administrator.",
-  use_consultation_lifecycle: "Manage this request through its Connect 360 consultation.",
+  use_consultation_lifecycle: "Manage this request through its linked consultation.",
   consultations_disabled: "Structured consultations are awaiting platform activation.",
   consultation_clinician_order_required: "An authorized clinician with a current task-capable care-team role must create this consultation order.",
-  consultation_target_must_have_ledger_access: "Choose an active task-capable care team linked to this patient ledger.",
+  consultation_target_must_have_ledger_access: "Choose an active task-capable care team linked to this patient record.",
   consultation_requester_required: "Only the requesting clinician can edit, submit or cancel this request.",
   consultation_receiving_team_required: "Your current care-team role is not the receiving service for this consultation.",
   consultation_current_duty_required: "An eligible current rota duty is required to receive this consultation. Ask your facility manager to review coverage.",
@@ -204,7 +204,7 @@ export const descriptions: Record<string, string> = {
   staff_unavailable:
     "Your availability or profession is inactive. Ask your facility administrator to review Staff availability and your profession designation.",
   only_another_authors_current_draft_can_be_taken_over:
-    "Only another staff member’s current unsigned draft can be taken over. Refresh the ledger to review its latest version.",
+    "Only another staff member’s current unsigned draft can be taken over. Refresh the patient record to review its latest version.",
   worksite_location_required:
     "Verify your location at the facility to continue.",
   outside_facility_geofence:
@@ -411,7 +411,7 @@ Object.assign(descriptions, {
   terminal_task_cannot_be_reassigned:
     "Completed, cancelled and unable-to-complete actions cannot be reassigned. Create a new action if further work is needed.",
   case_export_permission_required:
-    "Your current care-team role does not allow ledger exports. Ask your facility administrator for the appropriate responsibility.",
+    "Your current care-team role does not allow patient record exports. Ask your facility administrator for the appropriate responsibility.",
   care_management_permission_required:
     "Your current care-team role does not allow changes to patient care coverage.",
   encounter_closure_permission_required:

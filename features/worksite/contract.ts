@@ -31,6 +31,7 @@ export const observation = z.object({
     .nullable(),
 });
 export const worksiteStatus = z.object({
+  server_time: z.string().datetime({ offset: true }).optional(),
   exempt: z.boolean(),
   required: z.boolean(),
   allowed: z.boolean(),
@@ -40,10 +41,13 @@ export const worksiteStatus = z.object({
   network: observation.optional(),
 });
 export const challenge = z.object({
+  maximum_accuracy_meters: z.number().optional(),
+  server_time: z.string().datetime({ offset: true }).optional(),
   challenge_token: z.string(),
   expires_at: z.string(),
 });
 export const grant = z.object({
+  server_time: z.string().datetime({ offset: true }).optional(),
   allowed: z.boolean(),
   expires_at: z.string(),
   site_id: z.string().uuid(),

@@ -55,8 +55,8 @@ export function ReceptionPage() {
       <Heading
         title={
           access.data?.can_register
-            ? "Reception & patient registry"
-            : "Facility patients & journeys"
+            ? "Reception & patients"
+            : "Patients"
         }
         detail={
           access.data?.can_register
@@ -97,21 +97,6 @@ export function ReceptionPage() {
                   </button>
                 )}
               </div>
-              <nav className="patient-workflow" aria-label="Patient workflow">
-                <span>
-                  <b>01</b> Find patient
-                </span>
-                <span aria-hidden="true">→</span>
-                <span>
-                  <b>02</b>{" "}
-                  {access.data.can_register ? "Record arrival" : "Open profile"}
-                </span>
-                <span aria-hidden="true">→</span>
-                <span>
-                  <b>03</b>{" "}
-                  {access.data.can_register ? "Start journey" : "Open ledger"}
-                </span>
-              </nav>
               {area === "directory" && (
                 <Panel
                   title="Facility patient directory"

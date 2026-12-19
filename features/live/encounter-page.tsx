@@ -2,6 +2,8 @@
 import { ModuleDisclosure } from "@/components/ui/module-disclosure";
 import { OutputReports } from "@/features/output360/panel";
 import { CoordinationAssistant } from "@/features/agent/panel";
+import { PatientUpdate } from "@/features/agent/patient-update";
+import { Icon } from "@/components/ui/icon";
 import { JourneyReviews } from "@/features/orchestration/reviews";
 import { ConsultationsPage } from "@/features/consultations/page";
 import { RequestTeamHandover } from "./shift-coverage";
@@ -252,7 +254,9 @@ function DocumentationForm({
   const [version, setVersion] = useState(data.encounter.version);
   const [uploads, setUploads] = useState(0);
   const [formRevision, setFormRevision] = useState(0);
-  const [kind, setKind] = useState(amendment?.kind ?? "note");
+  const [kind, setKind] = useState(
+    amendment?.kind ?? (section.kind === "administrative" ? "note" : "comment"),
+  );
   const observations = useChoices(
     org,
     `journey/encounters/${id}/records/observations`,
@@ -272,7 +276,7 @@ function DocumentationForm({
       detail={
         section.kind === "administrative" || !section.attestation_required
           ? "Information is posted with your identity and recording time. Earlier versions are retained."
-          : "Notes are saved as drafts until their author attests them. Comments are posted directly."
+          : "Add only what changed. Your update retains your name and time. Structured assessments require separate attestation."
       }
     >
       {changed && (
@@ -301,7 +305,7 @@ function DocumentationForm({
           amendment
             ? "Save amendment"
             : kind === "comment"
-              ? "Post comment"
+              ? "Save clinical update"
               : section.kind === "administrative" ||
                   !section.attestation_required
                 ? "Post section information"
@@ -347,7 +351,7 @@ function DocumentationForm({
       >
         {!amendment && (
           <label className="live-field">
-            <span>Documentation type</span>
+            <span>What would you like to add?</span>
             <select
               value={kind}
               onChange={(event) => setKind(event.target.value)}
@@ -356,10 +360,10 @@ function DocumentationForm({
                 {section.kind === "administrative"
                   ? "Intake information"
                   : section.attestation_required
-                    ? "Clinical note (draft, then attest)"
+                    ? "Structured assessment (draft, then attest)"
                     : "Professional note"}
               </option>
-              <option value="comment">Professional comment</option>
+              <option value="comment">Update / interpretation</option>
             </select>
           </label>
         )}
@@ -378,7 +382,7 @@ function DocumentationForm({
         {kind === "comment" ? (
           <Field
             name="comment"
-            label="Comment"
+            label="What changed, your assessment and plan"
             type="textarea"
             maxLength={8000}
             defaultValue={
@@ -501,7 +505,7 @@ function LedgerSection({
       ref={host}
       id={`ledger-${item.section.key}`}
       className="mb-5 scroll-mt-5 rounded-xl border border-border bg-white p-5"
-      aria-label={`${item.section.label} ledger section`}
+      aria-label={`${item.section.label} patient file section`}
     >
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -528,28 +532,46 @@ function LedgerSection({
             className={buttonClasses.secondary}
             onClick={() => select(item.section.key)}
           >
-            Complete section
+            Add update
           </button>
         )}
       </header>
       <dl className="grid gap-4 rounded-lg bg-[#f6f9fa] p-4 sm:grid-cols-2">
-        {item.section.fields.map((field) => (
-          <div key={field.key}>
-            <dt className="text-sm font-semibold">
-              {field.label}
-              {field.required ? " *" : ""}
-            </dt>
-            <dd className="mt-1 text-sm text-muted">
-              {!records.data
-                ? "Review recorded information below"
-                : records.data.items.some(
-                      (record) => field.key in record.values,
-                    )
-                  ? "Recorded below"
-                  : "Awaiting documentation"}
-            </dd>
-          </div>
-        ))}
+        {item.section.fields.map((field) => {
+          const current = records.data?.items.find(
+            (record) => record.kind !== "comment" && field.key in record.values,
+          );
+          const recorded = current?.values[field.key];
+          return (
+            <div key={field.key}>
+              <dt className="text-sm font-semibold">{field.label}</dt>
+              <dd className="mt-1 text-sm text-muted">
+                {recorded ? (
+                  <>
+                    {recorded.status === "present" &&
+                    ["table", "attachment", "link"].includes(field.type) ? (
+                      <StructuredValue
+                        field={field}
+                        value={recorded.value}
+                        encounterId={data.encounter.id}
+                      />
+                    ) : (
+                      displayValue(recorded)
+                    )}
+                    <small className="mt-1 block text-xs">
+                      {current.author.display_name} ·{" "}
+                      {stamp(current.recorded_at)} · {current.status}
+                    </small>
+                  </>
+                ) : records.data ? (
+                  "Not recorded in this page of recent notes"
+                ) : (
+                  "Loading recorded information…"
+                )}
+              </dd>
+            </div>
+          );
+        })}
       </dl>
       {visible && <QueryState query={records} />}{" "}
       {records.data?.items.map((record) => (
@@ -589,34 +611,22 @@ function FullLedger({
   amend: (record: Entry) => void;
 }) {
   return (
-    <section aria-label="Complete shared patient ledger" className="mb-6">
+    <section aria-label="Shared patient file" className="mb-6">
       <h2 className="mb-2 text-2xl text-[var(--document-primary)]">
-        Complete patient ledger
+        Patient file
       </h2>
       <p className="mb-6 text-muted">
-        One shared document. Every linked care team can read the full layout.
-        Contributions keep their author, team and time.
+        All care-team notes, with source authors and revisions retained.
       </p>
-      {data.template.definition.stages
-        .filter((stage) => stage.sections.some((s) => s.enabled))
-        .map((stage) => (
-          <div key={stage.key} className="mb-8">
-            <h3 className="mb-4 border-b-2 border-[var(--document-accent)] pb-3 text-xl text-[var(--document-primary)]">
-              {stage.label}
-            </h3>
-            {data.responsibilities
-              .filter((item) => item.stage === stage.key)
-              .map((item) => (
-                <LedgerSection
-                  key={item.section.key}
-                  data={data}
-                  item={item}
-                  select={select}
-                  amend={amend}
-                />
-              ))}
-          </div>
-        ))}
+      {data.responsibilities.map((item) => (
+        <LedgerSection
+          key={item.section.key}
+          data={data}
+          item={item}
+          select={select}
+          amend={amend}
+        />
+      ))}
     </section>
   );
 }
@@ -672,7 +682,7 @@ function EntryCard({
           <div key={key}>
             <dt>
               {key === "comment"
-                ? "Comment"
+                ? "Clinical update"
                 : (responsibility?.section.fields.find(
                     (field) => field.key === key,
                   )?.label ?? key)}
@@ -685,9 +695,9 @@ function EntryCard({
                   ["table", "attachment", "link"].includes(f.type),
               ) ? (
                 <StructuredValue
-                  field={responsibility.section.fields.find(
-                    (f) => f.key === key,
-                  )!}
+                  field={
+                    responsibility.section.fields.find((f) => f.key === key)!
+                  }
                   value={item.value}
                   encounterId={data.encounter.id}
                 />
@@ -863,7 +873,7 @@ function EntryCard({
 export function EncounterPage({ id }: { id: string }) {
   const user = useIdentity().data!;
   const org = user.organization_id!;
-  const [tab, setTab] = useState("documentation");
+  const [tab, setTab] = useState("overview");
   const [sectionKey, setSectionKey] = useState("");
   const [offset, setOffset] = useState(0);
   const [amendment, setAmendment] = useState<Entry | undefined>();
@@ -939,7 +949,7 @@ export function EncounterPage({ id }: { id: string }) {
     return (
       <>
         <Heading
-          title="Patient journey"
+          title="Patient record"
           detail="Verifying your facility and care-team permissions."
         />
         <QueryState query={detail} />
@@ -953,16 +963,15 @@ export function EncounterPage({ id }: { id: string }) {
     data.responsibilities.find((item) => item.can_write) ??
     data.responsibilities[0];
   const isActive = data.encounter.status === "active";
+  const canDocument =
+    isActive && data.responsibilities.some((item) => item.can_write);
+  const clinicalWriter = data.responsibilities.some(
+    (item) => item.can_write && item.section.kind !== "administrative",
+  );
   const actionVersion = Math.max(
     data.encounter.version,
     tasks.data?.encounter_version ?? 0,
   );
-  const activeStage =
-    data.template.definition.stages.find((stage) =>
-      stage.sections.some(
-        (section) => section.key === responsibility?.section.key,
-      ),
-    ) ?? data.template.definition.stages[0];
   const selectSection = (key: string) => {
     if (
       unsaved &&
@@ -983,189 +992,211 @@ export function EncounterPage({ id }: { id: string }) {
         } as CSSProperties
       }
     >
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-5 rounded-xl border border-border border-b-4 border-b-[var(--document-accent)] bg-white p-6">
+      <Link href="/dashboard/patients" className="care-back-link">
+        <Icon name="left" size={16} />
+        All patients
+      </Link>
+      <header className="patient-record-header">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-muted">
-            CCU360 · Clinical journey ledger
-          </p>
-          <p className="mt-2 text-2xl font-semibold text-[var(--document-primary)]">
-            {data.brand?.title ?? "Patient Journey Record"}
-          </p>
-          <p className="mt-1 text-sm text-muted">
-            One encounter. Shared clinical state. Accountable care at every
-            stage.
+          <span className="care-kicker">Patient record</span>
+          <h1>{data.patient.display_name}</h1>
+          <p>
+            CCU360 {data.patient.ccu360_number ?? "Not assigned"} <span>·</span>{" "}
+            IP {data.patient.ip_number ?? data.patient.identifier}
           </p>
         </div>
-        {data.brand?.logo_id && (
-          // eslint-disable-next-line @next/next/no-img-element -- Authenticated tenant asset; do not expose to the public image optimizer.
-          <img
-            alt="Facility logo"
-            className="max-h-20 max-w-44 object-contain"
-            src={`/api/v1/journey/config/logos/${data.brand.logo_id}`}
-          />
-        )}
-      </div>
-      <Heading
-        eyebrow="PATIENT JOURNEY RECORD"
-        title={data.patient.display_name}
-        detail=""
-        actions={
-          <>
-            <Status value={data.encounter.status} />
-            <Link
-              className={buttonClasses.secondary}
-              href={`/dashboard/connect?encounter=${id}`}
-            >
-              Discuss with care team
-            </Link>
-            <button
-              className={buttonClasses.secondary}
-              onClick={() => detail.refetch()}
-            >
-              Refresh journey
-            </button>
-            <Link
-              className={buttonClasses.secondary}
-              href="/dashboard/patients"
-            >
-              Back to journeys
-            </Link>
-          </>
-        }
-      />
-      <div className="journey-identity" role="group" aria-label="Patient identifiers">
-        <div><span>CCU360 number</span><strong>{data.patient.ccu360_number ?? "Not assigned"}</strong></div>
-        <div><span>Facility IP number</span><strong>{data.patient.ip_number ?? data.patient.identifier}</strong></div>
-        <div><span>Care location</span><strong>{data.encounter.unit}{data.encounter.bed ? ` · ${data.encounter.bed}` : ""}</strong></div>
-        <div><span>Journey started</span><strong>{stamp(data.encounter.admitted_at)}</strong></div>
-      </div>
-      {isActive && (
-        <RequestTeamHandover encounterId={id} roles={data.effective_roles} />
-      )}
-      <div className="journey-tools" aria-label="Patient journey tools">
-        <ModuleDisclosure title="Output360 reports" icon="outputs"><OutputReports encounterId={id} /></ModuleDisclosure>
-        <ModuleDisclosure title="Coordination assistant" icon="shield"><CoordinationAssistant encounterId={id} /></ModuleDisclosure>
-        <ModuleDisclosure title="Result review workflows" icon="form"><JourneyReviews encounterId={id} /></ModuleDisclosure>
-        <ModuleDisclosure title="Connect 360 consultations" icon="connect"><ConsultationsPage encounterId={id} /></ModuleDisclosure>
-      </div>
-      <CurrentDocument encounterId={id} org={org} />
+        <div className="patient-record-context">
+          <Status value={data.encounter.status} />
+          <span>
+            {data.encounter.unit}
+            {data.encounter.bed ? ` · ${data.encounter.bed}` : ""}
+          </span>
+          <small>Started {stamp(data.encounter.admitted_at)}</small>
+        </div>
+        <Link
+          href={`/dashboard/connect?encounter=${id}`}
+          className={buttonClasses.secondary}
+        >
+          <Icon name="connect" size={18} />
+          Message team
+        </Link>
+      </header>
       <Notice error={detail.error} />
-      <div className="journey-version text-[13px] text-muted">
-        Ledger version {data.encounter.version} · Form {data.template.name} v
-        {data.template.version} · Times in East Africa Time
-      </div>
       <div
-        className="my-5 flex gap-2 overflow-x-auto border-b border-border"
+        className="patient-record-tabs"
         role="tablist"
-        aria-label="Patient journey areas"
+        aria-label="Patient record areas"
       >
         {[
-          ["documentation", "Journey ledger"],
-          ["observations", "Shared observations"],
-          ["actions", "Team actions"],
-          ["evidence", "Audit & evidence"],
-        ].map(([key, label]) => (
-          <button
-            role="tab"
-            aria-selected={tab === key}
-            className="border-0 border-b-[3px] border-transparent bg-transparent px-[18px] py-3.5 font-semibold whitespace-nowrap text-muted aria-selected:border-teal aria-selected:text-teal-dark"
-            key={key}
-            onClick={() => {
-              if (
-                unsaved &&
-                !window.confirm(
-                  "Discard unsaved documentation before changing journey areas?",
-                )
-              )
-                return;
-              setUnsaved(false);
-              setTab(key);
-              setOffset(0);
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {tab === "documentation" && (
-        <>
-          <div className="mb-6 rounded-xl border border-border bg-[#f1f8f7] p-4 text-sm text-muted">
-            <strong className="text-[var(--document-primary)]">
-              Source-aware record.
-            </strong>{" "}
-            Observations retain their original author and time. Each team
-            documents its own findings, decisions and actions.{" "}
+          ["overview", "Overview"],
+          ["documentation", "Add update"],
+          ["observations", "Observations"],
+          ["actions", "Actions"],
+          ["consultations", "Consultations"],
+          ["record", "Patient file"],
+          ["tools", "More"],
+          ["evidence", "History"],
+        ]
+          .filter(([key]) => key !== "documentation" || canDocument)
+          .map(([key, label]) => (
             <button
-              className="font-semibold text-teal-dark underline"
+              role="tab"
+              aria-selected={tab === key}
+              aria-controls={`patient-area-${key}`}
+              id={`patient-tab-${key}`}
+              tabIndex={tab === key ? 0 : -1}
+              onKeyDown={(event) => {
+                if (
+                  !["ArrowLeft", "ArrowRight", "Home", "End"].includes(
+                    event.key,
+                  )
+                )
+                  return;
+                event.preventDefault();
+                const buttons = Array.from(
+                  event.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>(
+                    "[role=tab]",
+                  ),
+                );
+                const index = buttons.indexOf(event.currentTarget);
+                const next =
+                  event.key === "Home"
+                    ? 0
+                    : event.key === "End"
+                      ? buttons.length - 1
+                      : (index +
+                          (event.key === "ArrowRight" ? 1 : -1) +
+                          buttons.length) %
+                        buttons.length;
+                buttons[next]?.focus();
+                buttons[next]?.click();
+              }}
+              className="patient-record-tab"
+              key={key}
               onClick={() => {
-                setTab("observations");
+                if (
+                  unsaved &&
+                  !window.confirm(
+                    "Discard unsaved documentation before changing journey areas?",
+                  )
+                )
+                  return;
+                setUnsaved(false);
+                setTab(key);
                 setOffset(0);
               }}
             >
-              View shared observations
+              {label}
             </button>
-          </div>
-          <div className="grid items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-            <nav
-              aria-label="Patient journey stages"
-              className="flex gap-2 overflow-x-auto rounded-xl border border-border bg-surface p-3 lg:sticky lg:top-5 lg:flex-col"
-            >
-              <p className="hidden px-3 py-2 text-xs font-bold uppercase tracking-widest text-muted lg:block">
-                Journey stages
-              </p>
-              {data.template.definition.stages.map((stage, index) => {
-                const sections = data.responsibilities.filter(
-                  (item) => item.stage === stage.key,
-                );
-                const target =
-                  sections.find((item) => item.can_write) ?? sections[0];
-                return (
+          ))}
+      </div>
+      <div
+        role="tabpanel"
+        id={`patient-area-${tab}`}
+        aria-labelledby={`patient-tab-${tab}`}
+        tabIndex={0}
+      >
+        {tab === "overview" && (
+          <>
+            {isActive && (
+              <div className="patient-record-actions">
+                {canDocument && (
                   <button
-                    key={stage.key}
-                    disabled={!target}
-                    aria-current={
-                      activeStage.key === stage.key ? "step" : undefined
-                    }
-                    className={`shrink-0 rounded-lg border p-3 text-left text-sm ${activeStage.key === stage.key ? "border-[var(--document-accent)] bg-[#eef7f5] text-[var(--document-primary)]" : "border-transparent text-muted"}`}
-                    onClick={() => target && selectSection(target.section.key)}
+                    className={buttonClasses.primary}
+                    onClick={() => setTab("documentation")}
                   >
-                    <span className="mr-2 font-mono text-xs">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <strong>{stage.label}</strong>
-                    <small className="mt-1 block lg:ml-6">
-                      {sections.some((item) => item.can_write)
-                        ? "Your care team contributes"
-                        : "Shared documentation"}
-                    </small>
+                    <Icon name="plus" size={17} />
+                    {clinicalWriter
+                      ? "Add clinical update"
+                      : "Add intake information"}
                   </button>
-                );
-              })}
+                )}
+                {can("observe") && (
+                  <button
+                    className={buttonClasses.secondary}
+                    onClick={() => setTab("observations")}
+                  >
+                    Record observation
+                  </button>
+                )}
+                {can("tasks") && (
+                  <button
+                    className={buttonClasses.secondary}
+                    onClick={() => setTab("actions")}
+                  >
+                    Manage actions
+                  </button>
+                )}
+              </div>
+            )}
+            <PatientUpdate
+              key={id}
+              encounterId={id}
+              onDocument={() => setTab("record")}
+              onHistory={() => setTab("record")}
+            />
+          </>
+        )}
+        {tab === "consultations" && <ConsultationsPage encounterId={id} />}
+        {tab === "record" && (
+          <>
+            <CurrentDocument encounterId={id} org={org} />
+            <FullLedger
+              data={data}
+              select={(key) => {
+                selectSection(key);
+                setTab("documentation");
+              }}
+              amend={(record) => {
+                setAmendment(record);
+                setSectionKey(record.section_key);
+                setTab("documentation");
+              }}
+            />
+          </>
+        )}
+        {tab === "tools" && (
+          <div className="patient-more-tools">
+            {isActive && (
+              <RequestTeamHandover
+                encounterId={id}
+                roles={data.effective_roles}
+              />
+            )}
+            <ModuleDisclosure title="Reports" icon="outputs">
+              <OutputReports encounterId={id} />
+            </ModuleDisclosure>
+            <ModuleDisclosure title="Coordination review" icon="shield">
+              <CoordinationAssistant encounterId={id} />
+            </ModuleDisclosure>
+            <ModuleDisclosure title="Results needing review" icon="form">
+              <JourneyReviews encounterId={id} />
+            </ModuleDisclosure>
+          </div>
+        )}
+        {tab === "documentation" && (
+          <div className="patient-documentation-grid">
+            <nav
+              aria-label="Documentation sections"
+              className="patient-section-nav"
+            >
+              <h2>Choose a section</h2>
+              {[...data.responsibilities]
+                .sort((a, b) => Number(b.can_write) - Number(a.can_write))
+                .map((item) => (
+                  <button
+                    key={item.section.key}
+                    aria-pressed={
+                      responsibility?.section.key === item.section.key
+                    }
+                    onClick={() => selectSection(item.section.key)}
+                  >
+                    <strong>{item.section.label}</strong>
+                    <small>{item.can_write ? "Your team" : "Read only"}</small>
+                  </button>
+                ))}
             </nav>
             <div className="min-w-0">
-              <div className="mb-5 rounded-xl border border-border bg-surface p-5">
-                <p className="text-xs font-bold uppercase tracking-widest text-muted">
-                  Stage documentation
-                </p>
-                <h2 className="mt-2 text-2xl text-[var(--document-primary)]">
-                  {activeStage.label}
-                </h2>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {data.responsibilities
-                    .filter((item) => item.stage === activeStage.key)
-                    .map((item) => (
-                      <button
-                        key={item.section.key}
-                        className={`rounded-lg border px-3 py-2 text-sm ${responsibility?.section.key === item.section.key ? "border-teal bg-mint text-teal-dark" : "border-border"}`}
-                        onClick={() => selectSection(item.section.key)}
-                      >
-                        {item.section.label}
-                        {item.can_write ? " · Your team" : ""}
-                        {item.coverage_gap ? " · Coverage gap" : ""}
-                      </button>
-                    ))}
-                </div>
-              </div>
               <div id="journey-editor" onChangeCapture={() => setUnsaved(true)}>
                 {amendment ? (
                   <DocumentationForm
@@ -1193,35 +1224,14 @@ export function EncounterPage({ id }: { id: string }) {
                 ) : (
                   <Panel title="Section access">
                     <p>
-                      {responsibility?.section.label ?? "Journey documentation"}{" "}
+                      {responsibility?.section.label ??
+                        "Clinical documentation"}{" "}
                       is available for reading. Only the assigned professional
                       team can document in this section.
                     </p>
                   </Panel>
                 )}
               </div>
-              <FullLedger
-                data={data}
-                select={(key) => {
-                  selectSection(key);
-                  document
-                    .getElementById("journey-editor")
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }}
-                amend={(record) => {
-                  if (
-                    unsaved &&
-                    !window.confirm("Discard unsaved documentation?")
-                  )
-                    return;
-                  setUnsaved(false);
-                  setAmendment(record);
-                  setSectionKey(record.section_key);
-                  document
-                    .getElementById("journey-editor")
-                    ?.scrollIntoView({ behavior: "smooth" });
-                }}
-              />
               <Panel
                 title="Recorded notes & comments"
                 detail="Shared notes and comments from every stage, with original authors and revisions retained. Attestation is a separate, password-confirmed action."
@@ -1267,348 +1277,353 @@ export function EncounterPage({ id }: { id: string }) {
               </Panel>
             </div>
           </div>
-        </>
-      )}
-      {tab === "actions" && (
-        <>
-          <Panel title="Team-owned actions">
-            <QueryState query={tasks} />
-            {tasks.data?.items.map((item) => (
-              <article
-                className="record-card my-4 rounded-[10px] border border-border border-l-[3px] border-l-teal p-5"
-                key={item.id}
-              >
-                <header>
-                  <strong>{item.title}</strong>
-                  <Status value={item.status} />
-                </header>
-                <p>
-                  Owner:{" "}
-                  {data.care_roles.find(
-                    (role) => role.id === item.owner_role_id,
-                  )?.name ?? item.owner_role_id}{" "}
-                  · Due {stamp(item.due_at)}
-                </p>
-                {can("tasks") &&
-                  !["completed", "cancelled"].includes(item.status) && (
-                    <ActionForm
-                      scope={org}
-                      path={`journey/encounters/${id}/tasks/${item.id}/transitions`}
-                      label="Record action update"
-                      body={(form) => ({
-                        expected_version: actionVersion,
-                        status: value(form, "status"),
-                        reason: value(form, "reason"),
-                      })}
-                    >
-                      <Field name="status" label="Next status">
-                        <option value="">Choose status</option>
-                        {(item.status === "unable"
-                          ? ["in_progress", "cancelled"]
-                          : item.status === "in_progress"
-                            ? ["completed", "unable", "cancelled"]
-                            : [
-                                "in_progress",
-                                "completed",
-                                "unable",
-                                "cancelled",
-                              ]
-                        ).map((status) => (
-                          <option key={status} value={status}>
-                            {status.replaceAll("_", " ")}
-                          </option>
-                        ))}
-                      </Field>
-                      <Field
-                        name="reason"
-                        label="Update / reason"
-                        minLength={3}
-                        maxLength={500}
-                      />
-                    </ActionForm>
-                  )}
-              </article>
-            ))}
-            <Pager
-              offset={offset}
-              count={tasks.data?.items.length ?? 0}
-              change={setOffset}
-            />
-          </Panel>
-          {can("tasks") && isActive && (
-            <Panel title="Create a team action">
-              <ActionForm
-                scope={org}
-                path={`journey/encounters/${id}/tasks`}
-                label="Create action"
-                body={(form) => ({
-                  expected_version: actionVersion,
-                  owner_role_id: value(form, "owner_role_id"),
-                  title: value(form, "title"),
-                  due_at: value(form, "due_at")
-                    ? new Date(value(form, "due_at")).toISOString()
-                    : null,
-                })}
-              >
-                <Field
-                  name="title"
-                  label="Action"
-                  minLength={3}
-                  maxLength={300}
-                />
-                <Field name="owner_role_id" label="Responsible team">
-                  <option value="">Choose team</option>
-                  {data.care_roles
-                    .filter(
+        )}
+        {tab === "actions" && (
+          <>
+            <Panel title="Team-owned actions">
+              <QueryState query={tasks} />
+              {tasks.data?.items.map((item) => (
+                <article
+                  className="record-card my-4 rounded-[10px] border border-border border-l-[3px] border-l-teal p-5"
+                  key={item.id}
+                >
+                  <header>
+                    <strong>{item.title}</strong>
+                    <Status value={item.status} />
+                  </header>
+                  <p>
+                    Owner:{" "}
+                    {data.care_roles.find(
+                      (role) => role.id === item.owner_role_id,
+                    )?.name ?? item.owner_role_id}{" "}
+                    · Due {stamp(item.due_at)}
+                  </p>
+                  {isActive &&
+                    roles.some(
                       (role) =>
-                        role.active && role.capabilities.includes("tasks"),
-                    )
-                    .map((role) => (
-                      <option key={role.id} value={role.id}>
-                        {role.name}
-                      </option>
-                    ))}
-                </Field>
-                <Field
-                  name="due_at"
-                  label="Due at (local time)"
-                  type="datetime-local"
-                  required={false}
-                />
-              </ActionForm>
-            </Panel>
-          )}
-        </>
-      )}
-      {tab === "observations" && (
-        <>
-          <Panel
-            title="Shared observations"
-            detail="A referenced observation retains the original measured value and recording time. Verification does not infer clinical freshness."
-          >
-            <QueryState query={observations} />
-            {observations.data?.items.map((item) => (
-              <article
-                className="record-card my-4 rounded-[10px] border border-border border-l-[3px] border-l-teal p-5"
-                key={item.id}
-              >
-                <strong>
-                  {item.code}: {displayValue(item.value)} {item.unit ?? ""}
-                </strong>
-                <p>Observed {stamp(item.observed_at)}</p>
-                {can("verify") && (
-                  <details>
-                    <summary>Verify or dispute</summary>
-                    <ActionForm
-                      scope={org}
-                      path={`journey/encounters/${id}/observations/verify`}
-                      label="Record verification"
-                      body={(form) => ({
-                        expected_version: data.encounter.version,
-                        observation_id: item.id,
-                        decision: value(form, "decision"),
-                        reason: value(form, "reason"),
-                        acting_role_id: value(form, "acting_role_id"),
-                      })}
-                    >
-                      <Field name="decision" label="Decision">
-                        <option value="verified">Verified</option>
-                        <option value="disputed">Disputed</option>
-                      </Field>
-                      <Field name="acting_role_id" label="Acting team role">
-                        <option value="">Choose role</option>
-                        {roles
-                          .filter((role) =>
-                            role.capabilities.includes("verify"),
-                          )
-                          .map((role) => (
-                            <option key={role.id} value={role.id}>
-                              {role.name}
+                        role.id === item.owner_role_id &&
+                        role.capabilities.includes("tasks"),
+                    ) &&
+                    !["completed", "cancelled"].includes(item.status) && (
+                      <ActionForm
+                        scope={org}
+                        path={`journey/encounters/${id}/tasks/${item.id}/transitions`}
+                        label="Record action update"
+                        body={(form) => ({
+                          expected_version: actionVersion,
+                          status: value(form, "status"),
+                          reason: value(form, "reason"),
+                        })}
+                      >
+                        <Field name="status" label="Next status">
+                          <option value="">Choose status</option>
+                          {(item.status === "unable"
+                            ? ["in_progress", "cancelled"]
+                            : item.status === "in_progress"
+                              ? ["completed", "unable", "cancelled"]
+                              : [
+                                  "in_progress",
+                                  "completed",
+                                  "unable",
+                                  "cancelled",
+                                ]
+                          ).map((status) => (
+                            <option key={status} value={status}>
+                              {status.replaceAll("_", " ")}
                             </option>
                           ))}
-                      </Field>
-                      <Field
-                        name="reason"
-                        label="Reason / evidence"
-                        minLength={3}
-                        maxLength={500}
-                      />
-                    </ActionForm>
-                  </details>
-                )}
-              </article>
-            ))}
-            <Pager
-              offset={offset}
-              count={observations.data?.items.length ?? 0}
-              change={setOffset}
-            />
-          </Panel>
-          {can("observe") && isActive && (
-            <Panel title="Record an observation">
-              <ActionForm
-                scope={org}
-                path={`journey/encounters/${id}/observations`}
-                label="Record observation"
-                body={(form) => {
-                  const kind = value(form, "kind");
-                  const raw = value(form, "value");
-                  const numeric = Number(raw);
-                  if (kind === "number" && !Number.isFinite(numeric))
-                    throw new Error("Use a finite observation value.");
-                  return {
-                    expected_version: data.encounter.version,
-                    code: value(form, "code"),
-                    unit: value(form, "unit") || null,
-                    value: {
-                      status: "present",
-                      value: kind === "number" ? numeric : raw,
-                    },
-                    observed_at: new Date(
-                      value(form, "observed_at"),
-                    ).toISOString(),
-                    acting_role_id: value(form, "acting_role_id"),
-                    source_reference: value(form, "source_reference") || null,
-                  };
-                }}
-              >
-                <Field
-                  name="code"
-                  label="Observation name / code"
-                  maxLength={100}
-                />
-                <Field name="kind" label="Value type">
-                  <option value="number">Number</option>
-                  <option value="text">Text</option>
-                </Field>
-                <Field name="value" label="Measured value" />
-                <Field
-                  name="unit"
-                  label="Unit"
-                  maxLength={50}
-                  required={false}
-                />
-                <Field
-                  name="observed_at"
-                  label="Observed at (local time)"
-                  type="datetime-local"
-                  defaultValue={localTime()}
-                />
-                <Field name="acting_role_id" label="Acting team role">
-                  <option value="">Choose role</option>
-                  {roles
-                    .filter((role) => role.capabilities.includes("observe"))
-                    .map((role) => (
-                      <option key={role.id} value={role.id}>
-                        {role.name}
-                      </option>
-                    ))}
-                </Field>
-                <Field
-                  name="source_reference"
-                  label="Source reference"
-                  maxLength={200}
-                  required={false}
-                />
-              </ActionForm>
+                        </Field>
+                        <Field
+                          name="reason"
+                          label="Update / reason"
+                          minLength={3}
+                          maxLength={500}
+                        />
+                      </ActionForm>
+                    )}
+                </article>
+              ))}
+              <Pager
+                offset={offset}
+                count={tasks.data?.items.length ?? 0}
+                change={setOffset}
+              />
             </Panel>
-          )}
-        </>
-      )}
-      {tab === "evidence" && (
-        <>
-          <Panel
-            title="Ledger integrity"
-            detail="Server integrity seals preserve recorded authorship and change history; they are not independent notarization or personal qualified signatures."
-          >
-            <p className="hash-value wrap-anywhere font-mono text-xs">
-              Ledger head: {data.encounter.head_hash}
-            </p>
-            <button
-              className={buttonClasses.secondary}
-              disabled={integrity.isPending}
-              onClick={() => integrity.mutate()}
-            >
-              {integrity.isPending ? "Verifying…" : "Verify ledger integrity"}
-            </button>
-            <Notice error={integrity.error} />
-            {integrity.data && (
-              <p role="status">
-                {integrity.data.valid
-                  ? "Integrity verified"
-                  : "Integrity verification failed"}{" "}
-                · {integrity.data.event_count} events · version{" "}
-                {integrity.data.version}
-              </p>
+            {can("tasks") && isActive && (
+              <Panel title="Create a team action">
+                <ActionForm
+                  scope={org}
+                  path={`journey/encounters/${id}/tasks`}
+                  label="Create action"
+                  body={(form) => ({
+                    expected_version: actionVersion,
+                    owner_role_id: value(form, "owner_role_id"),
+                    title: value(form, "title"),
+                    due_at: value(form, "due_at")
+                      ? new Date(value(form, "due_at")).toISOString()
+                      : null,
+                  })}
+                >
+                  <Field
+                    name="title"
+                    label="Action"
+                    minLength={3}
+                    maxLength={300}
+                  />
+                  <Field name="owner_role_id" label="Responsible team">
+                    <option value="">Choose team</option>
+                    {data.care_roles
+                      .filter(
+                        (role) =>
+                          role.active && role.capabilities.includes("tasks"),
+                      )
+                      .map((role) => (
+                        <option key={role.id} value={role.id}>
+                          {role.name}
+                        </option>
+                      ))}
+                  </Field>
+                  <Field
+                    name="due_at"
+                    label="Due at (local time)"
+                    type="datetime-local"
+                    required={false}
+                  />
+                </ActionForm>
+              </Panel>
             )}
-            {can("export") && (
-              <ActionButton
-                scope={org}
-                path={`journey/encounters/${id}/outputs`}
-                body={{ expected_version: data.encounter.version }}
-                onSuccess={(result) => {
-                  const output = z
-                    .object({ output_id: z.string() })
-                    .parse(result);
-                  window.location.assign(
-                    new URL(
-                      `/api/v1/journey/encounters/${id}/outputs/${output.output_id}`,
-                      window.location.origin,
-                    ).href,
-                  );
-                }}
-              >
-                Generate & download branded ledger
-              </ActionButton>
-            )}
-          </Panel>
-          <Panel title="Accountability timeline">
-            <QueryState query={timeline} />
-            {timeline.data?.items.map((item) => (
-              <div
-                className="live-list-row flex flex-wrap items-center justify-between gap-4 border-b border-border py-4"
-                key={item.id}
-              >
-                <strong>
-                  #{item.sequence} ·{" "}
-                  {item.envelope.action.replaceAll(".", " · ")}
-                </strong>
-                <small>
-                  {item.envelope.actor?.display_name ?? "Recorded actor"}
-                </small>
-              </div>
-            ))}
-            <Pager
-              offset={offset}
-              count={timeline.data?.items.length ?? 0}
-              change={setOffset}
-            />
-          </Panel>
-          {can("close") && isActive && (
+          </>
+        )}
+        {tab === "observations" && (
+          <>
             <Panel
-              title="Close this journey"
-              detail="Clinical closure requires all outstanding tasks to be resolved. New documentation is then restricted; attributed amendments remain possible."
+              title="Shared observations"
+              detail="A referenced observation retains the original measured value and recording time. Verification does not infer clinical freshness."
             >
-              <ActionForm
-                scope={org}
-                path={`journey/encounters/${id}/close`}
-                label="Close journey"
-                body={(form) => ({
-                  expected_version: data.encounter.version,
-                  reason: value(form, "reason"),
-                })}
-              >
-                <Field
-                  name="reason"
-                  label="Closure reason"
-                  minLength={3}
-                  maxLength={500}
-                />
-              </ActionForm>
+              <QueryState query={observations} />
+              {observations.data?.items.map((item) => (
+                <article
+                  className="record-card my-4 rounded-[10px] border border-border border-l-[3px] border-l-teal p-5"
+                  key={item.id}
+                >
+                  <strong>
+                    {item.code}: {displayValue(item.value)} {item.unit ?? ""}
+                  </strong>
+                  <p>Observed {stamp(item.observed_at)}</p>
+                  {can("verify") && (
+                    <details>
+                      <summary>Verify or dispute</summary>
+                      <ActionForm
+                        scope={org}
+                        path={`journey/encounters/${id}/observations/verify`}
+                        label="Record verification"
+                        body={(form) => ({
+                          expected_version: data.encounter.version,
+                          observation_id: item.id,
+                          decision: value(form, "decision"),
+                          reason: value(form, "reason"),
+                          acting_role_id: value(form, "acting_role_id"),
+                        })}
+                      >
+                        <Field name="decision" label="Decision">
+                          <option value="verified">Verified</option>
+                          <option value="disputed">Disputed</option>
+                        </Field>
+                        <Field name="acting_role_id" label="Acting team role">
+                          <option value="">Choose role</option>
+                          {roles
+                            .filter((role) =>
+                              role.capabilities.includes("verify"),
+                            )
+                            .map((role) => (
+                              <option key={role.id} value={role.id}>
+                                {role.name}
+                              </option>
+                            ))}
+                        </Field>
+                        <Field
+                          name="reason"
+                          label="Reason / evidence"
+                          minLength={3}
+                          maxLength={500}
+                        />
+                      </ActionForm>
+                    </details>
+                  )}
+                </article>
+              ))}
+              <Pager
+                offset={offset}
+                count={observations.data?.items.length ?? 0}
+                change={setOffset}
+              />
             </Panel>
-          )}
-        </>
-      )}
+            {can("observe") && isActive && (
+              <Panel title="Record an observation">
+                <ActionForm
+                  scope={org}
+                  path={`journey/encounters/${id}/observations`}
+                  label="Record observation"
+                  body={(form) => {
+                    const kind = value(form, "kind");
+                    const raw = value(form, "value");
+                    const numeric = Number(raw);
+                    if (kind === "number" && !Number.isFinite(numeric))
+                      throw new Error("Use a finite observation value.");
+                    return {
+                      expected_version: data.encounter.version,
+                      code: value(form, "code"),
+                      unit: value(form, "unit") || null,
+                      value: {
+                        status: "present",
+                        value: kind === "number" ? numeric : raw,
+                      },
+                      observed_at: new Date(
+                        value(form, "observed_at"),
+                      ).toISOString(),
+                      acting_role_id: value(form, "acting_role_id"),
+                      source_reference: value(form, "source_reference") || null,
+                    };
+                  }}
+                >
+                  <Field
+                    name="code"
+                    label="Observation name / code"
+                    maxLength={100}
+                  />
+                  <Field name="kind" label="Value type">
+                    <option value="number">Number</option>
+                    <option value="text">Text</option>
+                  </Field>
+                  <Field name="value" label="Measured value" />
+                  <Field
+                    name="unit"
+                    label="Unit"
+                    maxLength={50}
+                    required={false}
+                  />
+                  <Field
+                    name="observed_at"
+                    label="Observed at (local time)"
+                    type="datetime-local"
+                    defaultValue={localTime()}
+                  />
+                  <Field name="acting_role_id" label="Acting team role">
+                    <option value="">Choose role</option>
+                    {roles
+                      .filter((role) => role.capabilities.includes("observe"))
+                      .map((role) => (
+                        <option key={role.id} value={role.id}>
+                          {role.name}
+                        </option>
+                      ))}
+                  </Field>
+                  <Field
+                    name="source_reference"
+                    label="Source reference"
+                    maxLength={200}
+                    required={false}
+                  />
+                </ActionForm>
+              </Panel>
+            )}
+          </>
+        )}
+        {tab === "evidence" && (
+          <>
+            <Panel
+              title="Record integrity"
+              detail="Server integrity seals preserve recorded authorship and change history; they are not independent notarization or personal qualified signatures."
+            >
+              <p className="hash-value wrap-anywhere font-mono text-xs">
+                Record reference: {data.encounter.head_hash}
+              </p>
+              <button
+                className={buttonClasses.secondary}
+                disabled={integrity.isPending}
+                onClick={() => integrity.mutate()}
+              >
+                {integrity.isPending ? "Verifying…" : "Verify record integrity"}
+              </button>
+              <Notice error={integrity.error} />
+              {integrity.data && (
+                <p role="status">
+                  {integrity.data.valid
+                    ? "Integrity verified"
+                    : "Integrity verification failed"}{" "}
+                  · {integrity.data.event_count} events · version{" "}
+                  {integrity.data.version}
+                </p>
+              )}
+              {can("export") && (
+                <ActionButton
+                  scope={org}
+                  path={`journey/encounters/${id}/outputs`}
+                  body={{ expected_version: data.encounter.version }}
+                  onSuccess={(result) => {
+                    const output = z
+                      .object({ output_id: z.string() })
+                      .parse(result);
+                    window.location.assign(
+                      new URL(
+                        `/api/v1/journey/encounters/${id}/outputs/${output.output_id}`,
+                        window.location.origin,
+                      ).href,
+                    );
+                  }}
+                >
+                  Download patient record
+                </ActionButton>
+              )}
+            </Panel>
+            <Panel title="Accountability timeline">
+              <QueryState query={timeline} />
+              {timeline.data?.items.map((item) => (
+                <div
+                  className="live-list-row flex flex-wrap items-center justify-between gap-4 border-b border-border py-4"
+                  key={item.id}
+                >
+                  <strong>
+                    #{item.sequence} ·{" "}
+                    {item.envelope.action.replaceAll(".", " · ")}
+                  </strong>
+                  <small>
+                    {item.envelope.actor?.display_name ?? "Recorded actor"}
+                  </small>
+                </div>
+              ))}
+              <Pager
+                offset={offset}
+                count={timeline.data?.items.length ?? 0}
+                change={setOffset}
+              />
+            </Panel>
+            {can("close") && isActive && (
+              <Panel
+                title="Close this journey"
+                detail="Clinical closure requires all outstanding tasks to be resolved. New documentation is then restricted; attributed amendments remain possible."
+              >
+                <ActionForm
+                  scope={org}
+                  path={`journey/encounters/${id}/close`}
+                  label="Close journey"
+                  body={(form) => ({
+                    expected_version: data.encounter.version,
+                    reason: value(form, "reason"),
+                  })}
+                >
+                  <Field
+                    name="reason"
+                    label="Closure reason"
+                    minLength={3}
+                    maxLength={500}
+                  />
+                </ActionForm>
+              </Panel>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

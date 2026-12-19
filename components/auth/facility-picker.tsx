@@ -1,6 +1,6 @@
 "use client";
 import { buttonClasses } from "@/lib/presentation";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import Link from "next/link";
@@ -43,6 +43,15 @@ export function FacilityPicker({ user }: { user: IdentitySession }) {
   const available = user.memberships.filter(
     (item) => item.status === "active" && item.provider_status === "active",
   );
+  const attempted = useRef(false);
+  const sole = available.length === 1 ? available[0].organization_id : null;
+  const open = mutation.mutate;
+  useEffect(() => {
+    if (!user.organization_id && sole && !attempted.current) {
+      attempted.current = true;
+      open(sole);
+    }
+  }, [user.organization_id, sole, open]);
   const query = search.trim().toLowerCase();
   const matching = available
     .filter((item) => item.provider_name.toLowerCase().includes(query))
@@ -53,10 +62,17 @@ export function FacilityPicker({ user }: { user: IdentitySession }) {
         a.provider_name.localeCompare(b.provider_name),
     );
   const topMatches = matching.slice(0, 3);
-  const showSuggestions = suggestionsOpen && query.length > 0 && available.length > 0;
+  const showSuggestions =
+    suggestionsOpen && query.length > 0 && available.length > 0;
   const selectedFacility = available.find(
-    (item) => item.organization_id === selected,
+    (item) => item.organization_id === (selected ?? sole),
   );
+  if (!user.organization_id && sole && !mutation.isError)
+    return (
+      <div className="care-empty" role="status">
+        Opening {available[0].provider_name}…
+      </div>
+    );
   return (
     <div className="facility-picker">
       <div className="facility-picker-heading">
@@ -74,7 +90,11 @@ export function FacilityPicker({ user }: { user: IdentitySession }) {
           <div
             className="facility-picker-search"
             onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+              if (
+                !event.currentTarget.contains(
+                  event.relatedTarget as Node | null,
+                )
+              )
                 setSuggestionsOpen(false);
             }}
           >
@@ -90,7 +110,11 @@ export function FacilityPicker({ user }: { user: IdentitySession }) {
               onFocus={() => setSuggestionsOpen(Boolean(search.trim()))}
               onKeyDown={(event) => {
                 if (event.key === "Escape") setSuggestionsOpen(false);
-                if (event.key === "ArrowDown" && showSuggestions && topMatches.length) {
+                if (
+                  event.key === "ArrowDown" &&
+                  showSuggestions &&
+                  topMatches.length
+                ) {
                   event.preventDefault();
                   suggestionsRef.current?.querySelector("button")?.focus();
                 }
@@ -131,14 +155,24 @@ export function FacilityPicker({ user }: { user: IdentitySession }) {
                           searchRef.current?.focus();
                           setSuggestionsOpen(false);
                         }
-                        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                        if (
+                          event.key === "ArrowDown" ||
+                          event.key === "ArrowUp"
+                        ) {
                           event.preventDefault();
-                          const options = suggestionsRef.current?.querySelectorAll("button");
+                          const options =
+                            suggestionsRef.current?.querySelectorAll("button");
                           if (event.key === "ArrowUp" && index === 0)
                             searchRef.current?.focus();
                           else
                             options?.[
-                              Math.max(0, Math.min(index + (event.key === "ArrowDown" ? 1 : -1), topMatches.length - 1))
+                              Math.max(
+                                0,
+                                Math.min(
+                                  index + (event.key === "ArrowDown" ? 1 : -1),
+                                  topMatches.length - 1,
+                                ),
+                              )
                             ]?.focus();
                         }
                       }}
@@ -149,10 +183,14 @@ export function FacilityPicker({ user }: { user: IdentitySession }) {
                   </li>
                 ))}
                 {!matching.length && (
-                  <li className="facility-picker-no-match">No facilities match that name.</li>
+                  <li className="facility-picker-no-match">
+                    No facilities match that name.
+                  </li>
                 )}
                 {matching.length > 3 && (
-                  <li className="facility-picker-more">More matches in the Facility select</li>
+                  <li className="facility-picker-more">
+                    More matches in the Facility select
+                  </li>
                 )}
               </ul>
             )}
@@ -162,7 +200,7 @@ export function FacilityPicker({ user }: { user: IdentitySession }) {
           <label htmlFor={selectId}>Facility</label>
           <select
             id={selectId}
-            value={selected ?? ""}
+            value={selected ?? sole ?? ""}
             disabled={mutation.isPending || !matching.length}
             onChange={(event) => select(event.target.value || null)}
           >
@@ -191,7 +229,10 @@ export function FacilityPicker({ user }: { user: IdentitySession }) {
           className={buttonClasses.primary}
           disabled={!selectedFacility || mutation.isPending}
           aria-busy={mutation.isPending}
-          onClick={() => selectedFacility && mutation.mutate(selectedFacility.organization_id)}
+          onClick={() =>
+            selectedFacility &&
+            mutation.mutate(selectedFacility.organization_id)
+          }
         >
           <ButtonHeartbeat loading={mutation.isPending}>
             Open workspace

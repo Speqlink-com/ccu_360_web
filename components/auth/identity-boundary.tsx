@@ -82,7 +82,9 @@ export function IdentityBoundary({ children }: { children: ReactNode }) {
       if (["logout", "tenant", "login"].includes(event.data)) {
         void client.cancelQueries();
         client.clear();
-        replaceIdentityLocation(event.data === "logout" ? "/auth/signin" : "/dashboard");
+        replaceIdentityLocation(
+          event.data === "logout" ? "/auth/signin" : "/dashboard",
+        );
       }
     };
     channel?.addEventListener("message", change);
@@ -104,7 +106,10 @@ export function IdentityBoundary({ children }: { children: ReactNode }) {
       <div className="identity-loading flex min-h-[80vh] flex-col items-center justify-center gap-6 p-6 text-center">
         <h1>We couldn’t verify your session.</h1>
         <p role="alert">{query.error?.message}</p>
-        <button className={buttonClasses.primary} onClick={() => query.refetch()}>
+        <button
+          className={buttonClasses.primary}
+          onClick={() => query.refetch()}
+        >
           Try again
         </button>
         <Link href="/auth/signin">Back to sign in</Link>
@@ -112,7 +117,9 @@ export function IdentityBoundary({ children }: { children: ReactNode }) {
     );
   return (
     <SessionProvider session={shellSession(query.data)}>
-      <WorksiteAccessProvider>
+      <WorksiteAccessProvider
+        key={`${query.data.id}:${query.data.organization_id}:${query.data.session_id}`}
+      >
         <RealtimeProvider>
           <WorkspaceShell>
             <WorksiteBoundary>{children}</WorksiteBoundary>

@@ -24,7 +24,7 @@ function Templates() {
     templateList,
   );
   return (
-    <Panel title="Output360 templates" icon="outputs">
+    <Panel title="Report templates" icon="outputs">
       <QueryState query={query} />
       <div className="max-h-[280px] overflow-auto space-y-3 mb-5" tabIndex={0} role="region" aria-label="Published report templates">
         {query.data && !query.data.items.length && (

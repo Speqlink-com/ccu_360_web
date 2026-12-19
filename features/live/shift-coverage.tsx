@@ -99,7 +99,7 @@ export function ShiftCoverage() {
                 className={buttonClasses.secondarySmall}
                 href={`/dashboard/patients/${h.encounter_id}`}
               >
-                Open ledger
+                Open patient record
               </Link>
               {h.acknowledged_at ? (
                 <p>Acknowledged {stamp(h.acknowledged_at)}</p>

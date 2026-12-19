@@ -71,7 +71,7 @@ function Workspace({ encounterId }: { encounterId: string }) {
       .toISOString()
       .slice(0, 16);
   return (
-    <Panel title="Output360 reports" icon="outputs">
+    <Panel title="Patient reports" icon="outputs">
       <QueryState query={caps} />
       {caps.data && !active && (
         <p>Report generation is awaiting secure storage and retention setup.</p>
@@ -243,7 +243,7 @@ function Review({ id, close }: { id: string; close: () => void }) {
   return (
     <SideDrawer
       title={data?.snapshot.template.title ?? "Journey report"}
-      eyebrow="OUTPUT360"
+      eyebrow="PATIENT REPORT"
       closeLabel="Close report"
       onClose={close}
     >

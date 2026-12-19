@@ -135,7 +135,7 @@ function ReviewRecord({ id, close }: { id: string; close: () => void }) {
           )}
           {query.data.workflow.consultation_id && (
             <p className="mb-4">
-              Open the linked consultation in Connect 360 to acknowledge or
+              Open the linked consultation to acknowledge or
               manage the clinical request.
             </p>
           )}

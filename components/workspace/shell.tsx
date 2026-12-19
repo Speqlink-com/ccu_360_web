@@ -338,11 +338,11 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                 <Link
                   href="/dashboard/connect"
                   className="topbar-action topbar-connect"
-                  aria-label="Open Connect 360 chat"
-                  title="Connect 360"
+                  aria-label="Open team messages"
+                  title="Messages"
                 >
                   <Icon name="connect" size={25} />
-                  <span className="topbar-connect-label">Connect 360</span>
+                  <span className="topbar-connect-label">Messages</span>
                 </Link>
               )}
               <Link

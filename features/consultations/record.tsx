@@ -198,7 +198,7 @@ function Record({
         href={`/dashboard/patients/${row.encounter_id}`}
         className="text-teal-dark underline"
       >
-        Open patient ledger
+        Open patient record
       </Link>
       <section className="rounded-xl border border-border p-4">
         <h3 className="font-semibold">Clinical question</h3>

@@ -119,9 +119,9 @@ export function WorkQueuePage() {
   return (
     <div className="clinical-queue-page">
       <Heading
-        title="Team work queue"
+        title="My work"
         eyebrow=""
-        detail="One patient, one shared document. Claim your team’s section, record care, then complete or hand it over. Your colleagues keep access to the full ledger."
+        detail="One patient, one shared document. Claim your team’s section, record care, then complete or hand it over. Your colleagues keep access to the full patient record."
       />
       <section className="queue-shift-card">
         <div className="queue-shift-indicator" aria-hidden="true"><Icon name="activity" size={24} outline /></div>

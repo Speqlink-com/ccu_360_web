@@ -4,7 +4,7 @@ export const operationViews = [
   { id: "rota", title: "Rota & coverage", icon: "team" },
   { id: "automation", title: "Workflow & integrations", icon: "connect" },
   { id: "assistant", title: "Coordination assistant", icon: "shield" },
-  { id: "reports", title: "Output360", icon: "outputs" },
+  { id: "reports", title: "Reports", icon: "outputs" },
 ] as const satisfies ReadonlyArray<{
   id: string;
   title: string;

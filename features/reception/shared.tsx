@@ -87,14 +87,14 @@ export function JourneyLinks({ visit }: { visit: Visit }) {
             className={buttonClasses.secondary}
             href={`/dashboard/patients/${journey.id}`}
           >
-            {journey.name} · v{journey.template_version} · Open ledger
+            {journey.name} · v{journey.template_version} · Open patient record
           </Link>
         ) : (
           <p
             key={journey.id}
             className="rounded-lg border border-border px-3 py-2 text-sm text-muted"
           >
-            {journey.name} · v{journey.template_version} · Ledger requires
+            {journey.name} · v{journey.template_version} · Patient record needs
             current team coverage
           </p>
         ),

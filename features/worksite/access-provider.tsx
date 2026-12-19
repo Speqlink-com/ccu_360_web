@@ -21,10 +21,11 @@ import {
   worksiteStatus,
   type WorksiteStatus,
 } from "./contract";
-import { Notice, stamp } from "@/features/live/shared";
+import { Notice } from "@/features/live/shared";
 import { FacilityPicker } from "@/components/auth/facility-picker";
 import { Icon } from "@/components/ui/icon";
 import { ConnectionNotice } from "./connection-notice";
+import { observedServerTime, sampleLocation } from "./location";
 
 type Access = {
   allowed: boolean;
@@ -46,42 +47,20 @@ const AccessContext = createContext<Access>({
   refresh: () => {},
 });
 export const useFacilityAccess = () => useContext(AccessContext);
-function sample() {
-  return new Promise<GeolocationPosition>((resolve, reject) => {
-    if (!window.isSecureContext || !navigator.geolocation) {
-      reject(
-        new Error(
-          "Location requires a secure browser with location services enabled.",
-        ),
-      );
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      resolve,
-      (error) =>
-        reject(
-          new Error(
-            error.code === 1
-              ? "Location permission is blocked. Allow precise location for this site in your browser settings, then try again."
-              : error.code === 3
-                ? "Location took too long. Check your device location settings and try again."
-                : "Your device could not determine its location. Enable precise location and try again.",
-          ),
-        ),
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 },
-    );
-  });
-}
 export function WorksiteAccessProvider({ children }: { children: ReactNode }) {
   const user = useIdentity().data;
   const client = useQueryClient();
   const [now, setNow] = useState(0);
+  const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const [foreground, setForeground] = useState(true);
   const [denied, setDenied] = useState(false);
-  const automatic = useRef(false);
+  const automatic = useRef(true);
+  const attempted = useRef(false);
+  const clockOffset = useRef(0);
   const renewing = useRef(false);
   const renewAt = useRef(0);
   const alive = useRef(true);
+  const inFlight = useRef<AbortController | null>(null);
   const member = user?.memberships.find(
     (item) => item.organization_id === user.organization_id,
   );
@@ -93,7 +72,15 @@ export function WorksiteAccessProvider({ children }: { children: ReactNode }) {
   const status = useQuery({
     queryKey: key,
     queryFn: ({ signal }) =>
-      apiRequest("/api/v1/worksite/status", worksiteStatus, { signal }),
+      apiRequest("/api/v1/worksite/status", worksiteStatus, { signal }).then(
+        (data) => {
+          if (data.server_time) {
+            clockOffset.current = Date.parse(data.server_time) - Date.now();
+            setClockOffsetMs(clockOffset.current);
+          }
+          return data;
+        },
+      ),
     enabled: !!user?.organization_id && user.platform_role !== "ahs_admin",
     staleTime: 0,
     gcTime: 0,
@@ -105,32 +92,53 @@ export function WorksiteAccessProvider({ children }: { children: ReactNode }) {
     mutationFn: async () => {
       if (renewing.current) return;
       renewing.current = true;
+      const controller = new AbortController();
+      inFlight.current = controller;
       try {
         const nonce = await apiRequest(
           "/api/v1/worksite/location/challenges",
           challenge,
-          { method: "POST", body: {} },
+          { method: "POST", body: {}, signal: controller.signal },
         );
-        const position = await sample();
+        const receivedAt = performance.now();
+        const serverTime =
+          nonce.server_time ??
+          new Date(Date.parse(nonce.expires_at) - 60_000).toISOString();
+        clockOffset.current = Date.parse(serverTime) - Date.now();
+        setClockOffsetMs(clockOffset.current);
+        const position = await sampleLocation({
+          maximumAccuracy: nonce.maximum_accuracy_meters,
+          signal: controller.signal,
+        });
         if (!alive.current || document.visibilityState !== "visible") return;
         const result = await apiRequest(
           "/api/v1/worksite/location/attestations",
           grant,
           {
             method: "POST",
+            signal: controller.signal,
             body: {
               challenge_token: nonce.challenge_token,
               latitude: position.coords.latitude,
               longitude: position.coords.longitude,
               accuracy_meters: position.coords.accuracy,
-              observed_at: new Date(position.timestamp).toISOString(),
+              observed_at: observedServerTime({
+                serverTime,
+                receivedAt,
+                sampledAt: performance.now(),
+                sampleTimestamp: position.timestamp,
+                localNow: Date.now(),
+              }),
             },
           },
         );
         renewAt.current =
-          Date.now() + (Date.parse(result.expires_at) - Date.now()) * 0.65;
+          Date.now() +
+          (Date.parse(result.expires_at) - (Date.now() + clockOffset.current)) *
+            0.65;
         return result;
       } finally {
+        inFlight.current = null;
         renewing.current = false;
       }
     },
@@ -141,7 +149,9 @@ export function WorksiteAccessProvider({ children }: { children: ReactNode }) {
       await client.invalidateQueries({ queryKey: ["worksite"] });
     },
     onError: () => {
+      if (!alive.current) return;
       automatic.current = false;
+      attempted.current = true;
       setDenied(true);
       void client.invalidateQueries({ queryKey: ["worksite"] });
     },
@@ -160,12 +170,16 @@ export function WorksiteAccessProvider({ children }: { children: ReactNode }) {
     };
     const invalidate = () => {
       setDenied(true);
-      automatic.current = false;
+      automatic.current = true;
+      attempted.current = false;
+      renewAt.current = 0;
       refresh();
     };
     const rotated = () => {
       setDenied(true);
-      automatic.current = false;
+      automatic.current = true;
+      attempted.current = false;
+      renewAt.current = 0;
       refresh();
     };
     const interval = window.setInterval(tick, 1000);
@@ -174,6 +188,7 @@ export function WorksiteAccessProvider({ children }: { children: ReactNode }) {
     window.addEventListener("ccu360-session-rotated", rotated);
     return () => {
       alive.current = false;
+      inFlight.current?.abort();
       clearInterval(interval);
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("ccu360-location-required", invalidate);
@@ -183,18 +198,39 @@ export function WorksiteAccessProvider({ children }: { children: ReactNode }) {
   // A fresh server status can recover a grant after refresh; never trust a failed refetch.
   const fresh =
     !status.isError &&
-    hasLocationAccess(status.data, now || Number.MAX_SAFE_INTEGER);
+    hasLocationAccess(
+      status.data,
+      now ? now + clockOffsetMs : Number.MAX_SAFE_INTEGER,
+    );
   const allowed = bypass || (!denied && fresh);
+  // One automatic attempt on entry. Failures wait for an explicit retry.
+  useEffect(() => {
+    if (
+      !bypass &&
+      status.data?.required &&
+      !status.data.allowed &&
+      foreground &&
+      !attempted.current &&
+      !renewing.current &&
+      !status.isFetching
+    ) {
+      attempted.current = true;
+      verify();
+    }
+  }, [bypass, status.data, foreground, status.isFetching, verify]);
   useEffect(() => {
     if (
       status.data?.required &&
+      !bypass &&
       automatic.current &&
+      !verification.isError &&
+      status.data.allowed &&
       foreground &&
       now >= renewAt.current &&
       !renewing.current
     )
       verify();
-  }, [now, status.data?.required, foreground, verify]);
+  }, [now, status.data, foreground, verify, bypass, verification.isError]);
   useEffect(() => {
     if (!allowed && !bypass) {
       const filter = {
@@ -214,7 +250,8 @@ export function WorksiteAccessProvider({ children }: { children: ReactNode }) {
       status.data &&
       !status.isError &&
       (!status.data.required ||
-        (status.data.allowed && hasLocationAccess(status.data, Date.now())))
+        (status.data.allowed &&
+          hasLocationAccess(status.data, Date.now() + clockOffset.current)))
     ) {
       // Defer to the next event turn so an explicit denial immediately hides data.
       const task = setTimeout(() => setDenied(false), 0);
@@ -230,7 +267,11 @@ export function WorksiteAccessProvider({ children }: { children: ReactNode }) {
         status: status.data,
         checking: status.isPending || verification.isPending,
         error: verification.error ?? status.error,
-        verify: () => verify(),
+        verify: () => {
+          automatic.current = true;
+          attempted.current = true;
+          verify();
+        },
         refresh,
       }}
     >
@@ -245,68 +286,63 @@ export function WorksiteBoundary({ children }: { children: ReactNode }) {
   if (pathname === "/dashboard/security") return children;
   if (!access.allowed)
     return (
-      <section className="location-gate mx-auto my-8 max-w-[780px] rounded-[18px] border border-border bg-surface p-10 text-center max-[760px]:mx-0 max-[760px]:my-3 max-[760px]:px-5 max-[760px]:py-[26px]">
-        <div className="location-illustration mx-auto mt-0 mb-[22px] flex h-[140px] w-[170px] flex-col items-center justify-center gap-[17px] rounded-[50%_50%_20px_20px] border border-[#cce5de] bg-mint text-teal-dark">
-          <Icon name="shield" size={40} />
-          <span className="text-[10px] font-bold tracking-[.13em]">FACILITY ACCESS</span>
-        </div>
-        <p className="eyebrow">YOUR LOCATION · YOUR FACILITY</p>
-        <h1 className="text-[32px] tracking-[-.04em] text-navy max-[760px]:text-[28px]">
+      <section className="location-check" aria-busy={access.checking}>
+        <span className="location-check-icon">
+          <Icon name="location" size={32} />
+        </span>
+        <h1>
           {access.checking
-            ? "Checking facility access…"
-            : "Be present. Stay connected."}
+            ? "Checking your location…"
+            : "Location check needed"}
         </h1>
-        <p className="text-base leading-[1.8] text-muted">
-          To open your facility workspace, verify that you’re inside an approved
-          site. You can use mobile data, home internet or any other connection.
-        </p>
-        {!!access.status?.sites?.length && (
-          <div className="location-sites my-5 flex flex-wrap justify-center gap-2">
-            {access.status.sites.map((site) => (
-              <span className="rounded-[30px] bg-background px-3.5 py-2 text-sm text-navy" key={site.id}>{site.name}</span>
-            ))}
-          </div>
-        )}
-        <Notice error={access.error} />
-        <ConnectionNotice network={access.status?.network}/>
-        <button
-          className={buttonClasses.primary}
-          disabled={access.checking || !access.foreground}
-          onClick={access.status?.required ? access.verify : access.refresh}
-        >
+        <p>
           {access.checking
-            ? "Please wait…"
-            : access.status?.required
-              ? "Verify my location"
-              : "Check access again"}
-        </button>
-        <p className="location-note mt-6 mb-4 text-[13px]">
-          Location permission is used for this access check. Staff
-          coordinates are not stored. A trusted facility network does not
-          replace location verification.
+            ? "Allow location when your browser asks. Your workspace will open automatically."
+            : "Be inside an approved facility site and allow precise location. Any internet connection is supported."}
         </p>
-        <Link className="font-semibold text-teal-dark" href="/dashboard/security">My account & security</Link>
+        <Notice error={access.error} />
+        {!access.checking && (
+          <button
+            className={buttonClasses.primary}
+            disabled={!access.foreground}
+            onClick={access.status?.required ? access.verify : access.refresh}
+          >
+            {access.status?.required
+              ? "Retry location check"
+              : "Check access again"}
+          </button>
+        )}
+        <details className="location-help">
+          <summary>Location help</summary>
+          <p>
+            Enable precise location in your browser and device settings. A
+            registered network does not replace the location check.
+          </p>
+          {!!access.status?.sites?.length && (
+            <p>
+              Approved sites:{" "}
+              {access.status.sites.map((site) => site.name).join(" · ")}
+            </p>
+          )}
+          <ConnectionNotice network={access.status?.network} />
+        </details>
+        <Link href="/dashboard/security">Account & security</Link>
         {user &&
           user.memberships.filter(
-            (member) =>
-              member.status === "active" && member.provider_status === "active",
+            (m) => m.status === "active" && m.provider_status === "active",
           ).length > 1 && <FacilityPicker user={user} />}
       </section>
     );
   return (
     <>
       {access.required && (
-        <aside className="location-banner mb-6 flex items-center justify-between gap-3 rounded-[10px] border border-[#cde6df] bg-mint px-4.5 py-3 text-[14px] text-teal-dark">
-          <span>
-            <i /> Location verified{" "}
-            <small className="ml-3 text-[#536d71] max-[760px]:mt-1.5 max-[760px]:ml-0 max-[760px]:block">Valid until {stamp(access.status?.expires_at)}</small>
-          </span>
-          <button className="whitespace-nowrap border-0 bg-transparent font-semibold underline" disabled={access.checking} onClick={access.verify}>
-            {access.checking ? "Updating…" : "Update location"}
+        <div className="worksite-status" role="status">
+          <Icon name="shield" size={16} /> Location verified
+          <button onClick={access.verify} disabled={access.checking}>
+            {access.checking ? "Checking…" : "Recheck"}
           </button>
-        </aside>
+        </div>
       )}
-      {access.required && <ConnectionNotice network={access.status?.network}/>}
       {children}
     </>
   );

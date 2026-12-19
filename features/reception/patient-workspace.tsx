@@ -132,7 +132,7 @@ export function PatientWorkspace({
             {[
               ["intake", "Start visit"],
               ["history", "Arrival history"],
-              ["journeys", "Clinical journey history"],
+              ["journeys", "Care history"],
               ["changes", "Profile changes"],
             ]
               .filter(([key]) => canRegister || key !== "intake")
@@ -210,7 +210,7 @@ export function PatientWorkspace({
           )}
           {tab === "journeys" && (
             <Panel
-              title="Clinical journey history"
+              title="Care history"
               icon="form"
               detail="Includes earlier journeys created before the reception module. Clinical notes remain accessible through current care-team coverage."
             >
@@ -233,7 +233,7 @@ export function PatientWorkspace({
                       href={`/dashboard/patients/${item.id}`}
                       className={buttonClasses.secondary}
                     >
-                      Open ledger
+                      Open patient record
                     </Link>
                   ) : (
                     <span className="text-sm text-muted">

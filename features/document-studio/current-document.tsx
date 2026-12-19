@@ -155,7 +155,7 @@ export function CurrentDocument({
             <>
               <p className="mb-4 rounded bg-slate-50 p-3 text-sm text-muted">
                 Current sheet · latest note per section, including clearly
-                marked drafts. Use the full ledger and signed export below for
+                marked drafts. Use the full patient record and signed export below for
                 every round, comment, correction and handover.
               </p>
               <Preview data={query.data} />

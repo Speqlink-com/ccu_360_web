@@ -83,7 +83,7 @@ function ConsultationWorkspace({ encounterId }: { encounterId?: string }) {
           </div>
           {!encounterId && caps.data.can_order && (
             <p className="mb-4 text-muted">
-              Open a patient ledger to request a consultation.
+              Open a patient record to request a consultation.
             </p>
           )}
           <QueryState query={records} />
@@ -106,7 +106,7 @@ function ConsultationWorkspace({ encounterId }: { encounterId?: string }) {
                     href={`/dashboard/patients/${row.encounter_id}`}
                     className="text-teal-dark underline"
                   >
-                    Patient ledger
+                    Patient record
                   </Link>
                 </div>
                 <div className="flex items-center gap-3">

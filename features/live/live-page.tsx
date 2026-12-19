@@ -6,61 +6,68 @@ import { FacilityPicker } from "@/components/auth/identity-boundary";
 import dynamic from "next/dynamic";
 import { CCU360Loader } from "@/components/ui/ccu-loader";
 import { OverviewPage } from "@/features/dashboard/overview-page";
-const loading = () => <CCU360Loader variant="section" label="Loading workspace" />;
-const FacilitiesPage = dynamic(() =>
-  import("./administration").then((module) => module.FacilitiesPage),
+import { CareHome } from "@/features/dashboard/care-home";
+import { FacilityHome } from "@/features/dashboard/facility-home";
+const loading = () => (
+  <CCU360Loader variant="section" label="Loading workspace" />
+);
+const FacilitiesPage = dynamic(
+  () => import("./administration").then((module) => module.FacilitiesPage),
   { loading },
 );
-const AdministratorsPage = dynamic(() =>
-  import("./administration").then((module) => module.AdministratorsPage),
+const AdministratorsPage = dynamic(
+  () => import("./administration").then((module) => module.AdministratorsPage),
   { loading },
 );
-const EmployeesPage = dynamic(() =>
-  import("./administration").then((module) => module.EmployeesPage),
+const EmployeesPage = dynamic(
+  () => import("./administration").then((module) => module.EmployeesPage),
   { loading },
 );
-const AuditPage = dynamic(() =>
-  import("./administration").then((module) => module.AuditPage),
+const AuditPage = dynamic(
+  () => import("./administration").then((module) => module.AuditPage),
   { loading },
 );
-const SecurityPage = dynamic(() =>
-  import("./security-page").then((module) => module.SecurityPage),
+const SecurityPage = dynamic(
+  () => import("./security-page").then((module) => module.SecurityPage),
   { loading },
 );
-const WorkforcePage = dynamic(() =>
-  import("./workforce-page").then((module) => module.WorkforcePage),
+const WorkforcePage = dynamic(
+  () => import("./workforce-page").then((module) => module.WorkforcePage),
   { loading },
 );
-const TemplatesPage = dynamic(() =>
-  import("./templates-page").then((module) => module.TemplatesPage),
+const TemplatesPage = dynamic(
+  () => import("./templates-page").then((module) => module.TemplatesPage),
   { loading },
 );
-const WorkQueuePage = dynamic(() =>
-  import("@/features/work-queue/page").then((m) => m.WorkQueuePage),
+const WorkQueuePage = dynamic(
+  () => import("@/features/work-queue/page").then((m) => m.WorkQueuePage),
   { loading },
 );
-const ReceptionPage = dynamic(() =>
-  import("@/features/reception/page").then((module) => module.ReceptionPage),
+const ReceptionPage = dynamic(
+  () =>
+    import("@/features/reception/page").then((module) => module.ReceptionPage),
   { loading },
 );
-const PatientsPage = dynamic(() =>
-  import("./patients-page").then((module) => module.PatientsPage),
+const PatientsPage = dynamic(
+  () => import("./patients-page").then((module) => module.PatientsPage),
   { loading },
 );
-const EncounterPage = dynamic(() =>
-  import("./encounter-page").then((module) => module.EncounterPage),
+const EncounterPage = dynamic(
+  () => import("./encounter-page").then((module) => module.EncounterPage),
   { loading },
 );
-const ConnectPage = dynamic(() =>
-  import("@/features/communication/connect-page").then(
-    (module) => module.ConnectPage,
-  ),
+const ConnectPage = dynamic(
+  () =>
+    import("@/features/communication/connect-page").then(
+      (module) => module.ConnectPage,
+    ),
   { loading },
 );
-const WorksiteSettingsPage = dynamic(() =>
-  import("@/features/worksite/settings-page").then(
-    (module) => module.WorksiteSettingsPage,
-  ),
+const WorksiteSettingsPage = dynamic(
+  () =>
+    import("@/features/worksite/settings-page").then(
+      (module) => module.WorksiteSettingsPage,
+    ),
   { loading },
 );
 
@@ -95,7 +102,8 @@ export function LivePage({
   );
   if (!member) return <FacilityPicker user={user} />;
   if (section === "connect") return <ConnectPage />;
-  if (section === "home" && !encounterId) return <OverviewPage />;
+  if (section === "home" && !encounterId)
+    return member.role === "provider_admin" ? <FacilityHome /> : <CareHome />;
   if (member.role === "provider_admin") {
     if (encounterId) return <Denied />;
     if (section === "employees") return <EmployeesPage />;

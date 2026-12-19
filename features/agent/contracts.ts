@@ -95,7 +95,7 @@ export const adapterLabels: Record<string, string> = {
 export const valueLabels: Record<string, string> = {
   entry_count: "Recorded entries",
   observation_count: "Recorded observations",
-  ledger_active: "Journey active",
+  ledger_active: "Patient record active",
   outstanding_actions: "Open actions",
   completed_actions: "Completed actions",
   coverage_gap: "Coverage gap",

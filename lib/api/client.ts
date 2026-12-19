@@ -111,6 +111,7 @@ export async function apiRequest<T>(
         "/api/v1/journey/patients/search",
         "/api/v1/journey/patients/directory",
         "/api/v1/workforce/rota/resolve",
+        "/api/v1/agent/assistant/questions",
       ]).has(path) ||
       (init.method === "POST" && /^\/api\/v1\/workforce\/rota\/drafts\/[0-9a-f-]{36}\/preview$/.test(path)));
   return withRequestDeadline(async (signal) => {

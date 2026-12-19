@@ -39,7 +39,7 @@ export function navigationFor(role?: Role): NavigationItem[] {
       { href: "/dashboard/units", title: "Units & beds", icon: "bed" },
       {
         href: "/dashboard/connect",
-        title: "Connect 360",
+        title: "Messages",
         icon: "connect",
         group: "COMMUNICATION",
       },
@@ -57,15 +57,15 @@ export function navigationFor(role?: Role): NavigationItem[] {
       icon: "overview",
       group: "PATIENT CARE",
     },
-    { href: "/dashboard/patients", title: "Patient 360", icon: "patients" },
-    { href: "/dashboard/actions", title: "Action 360", icon: "actions" },
+    { href: "/dashboard/patients", title: "Patients", icon: "patients" },
+    { href: "/dashboard/actions", title: "Actions", icon: "actions" },
     {
       href: "/dashboard/connect",
-      title: "Connect 360",
+      title: "Messages",
       icon: "connect",
       group: "COORDINATION",
     },
-    { href: "/dashboard/handover", title: "Handover 360", icon: "handover" },
+    { href: "/dashboard/handover", title: "Handover", icon: "handover" },
     {
       href: "/dashboard/team",
       title: "Care team",
@@ -89,7 +89,7 @@ export function productionNavigationFor(role?: Role): NavigationItem[] {
   };
   const security: NavigationItem = {
     href: "/dashboard/security",
-    title: "My account & security",
+    title: "Account & security",
     icon: "shield",
     group: "ACCOUNT",
   };
@@ -115,7 +115,7 @@ export function productionNavigationFor(role?: Role): NavigationItem[] {
       { href: "/dashboard/employees", title: "Staff", icon: "addUser" },
       {
         href: "/dashboard/workforce",
-        title: "Departments & care teams",
+        title: "Departments & teams",
         icon: "team",
       },
       {
@@ -136,7 +136,7 @@ export function productionNavigationFor(role?: Role): NavigationItem[] {
       },
       {
         href: "/dashboard/connect",
-        title: "Connect 360",
+        title: "Messages",
         icon: "connect",
         group: "COMMUNICATION",
       },
@@ -147,13 +147,13 @@ export function productionNavigationFor(role?: Role): NavigationItem[] {
     {
       href: "/dashboard/patients",
       title:
-        role === "receptionist" ? "Reception & patients" : "Patient journeys",
+        role === "receptionist" ? "Reception & patients" : "Patients",
       icon: "patients",
     },
-    { href: "/dashboard/queue", title: "Team work queue", icon: "actions" },
+    { href: "/dashboard/queue", title: "My work", icon: "actions" },
     {
       href: "/dashboard/connect",
-      title: "Connect 360",
+      title: "Messages",
       icon: "connect",
       group: "COMMUNICATION",
     },
