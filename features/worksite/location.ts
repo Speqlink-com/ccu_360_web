@@ -38,10 +38,79 @@ export function observedServerTime({
 
 type LocationProvider = Pick<Geolocation, "watchPosition" | "clearWatch">;
 type FacilityBoundary = {
+  name?: string;
   latitude: number;
   longitude: number;
   radius_meters: number;
 };
+
+function siteDistance(position: GeolocationPosition, site: FacilityBoundary) {
+  const { latitude, longitude } = position.coords;
+  const radians = (n: number) => (n * Math.PI) / 180;
+  const a =
+    Math.sin(radians(site.latitude - latitude) / 2) ** 2 +
+    Math.cos(radians(latitude)) *
+      Math.cos(radians(site.latitude)) *
+      Math.sin(radians(site.longitude - longitude) / 2) ** 2;
+  return 6_371_008.8 * 2 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, a))));
+}
+
+export class LocationCheckError extends Error {
+  constructor(
+    message: string,
+    readonly diagnostics: string,
+  ) {
+    super(message);
+    this.name = "LocationCheckError";
+  }
+}
+
+/** Diagnostics stay in this check only; coordinates are never persisted here. */
+export function locationFailure(
+  position: GeolocationPosition | undefined,
+  sites: FacilityBoundary[] | undefined,
+  maximumAccuracy: number,
+) {
+  if (!position)
+    return new LocationCheckError(
+      "No fresh location reading was received.",
+      "Location permission is enabled separately from location availability. No fresh, valid coordinates were returned during this check.",
+    );
+  const accuracy = position.coords.accuracy;
+  const reading = `Browser-reported uncertainty: ±${Math.ceil(accuracy)} m. Policy limit: ±${maximumAccuracy} m.`;
+  if (accuracy > maximumAccuracy)
+    return new LocationCheckError(
+      "The browser-reported uncertainty exceeds your facility's accuracy limit.",
+      reading,
+    );
+  if (!sites?.length)
+    return new LocationCheckError(
+      "No active facility boundary is available.",
+      reading,
+    );
+  const candidates = sites
+    .map((site) => {
+      const distance = siteDistance(position, site);
+      return { site, distance, required: distance + accuracy };
+    })
+    .sort(
+      (a, b) =>
+        a.required - a.site.radius_meters - (b.required - b.site.radius_meters),
+    );
+  const details = candidates
+    .slice(0, 3)
+    .map(
+      ({ site, distance, required }) =>
+        `${site.name || "Approved site"}: ${Math.ceil(distance)} m from centre, ${site.radius_meters} m allowed radius; this reading needs at least ${Math.ceil(required)} m to contain its uncertainty circle.`,
+    )
+    .join(" ");
+  return new LocationCheckError(
+    candidates.some(({ site, distance }) => distance <= site.radius_meters)
+      ? "Your reported position is inside an approved site, but its uncertainty circle crosses the boundary."
+      : "Your reported position and uncertainty do not fit any approved site.",
+    `${reading} ${details} Boundaries must reflect the actual authorized facility footprint.`,
+  );
+}
 
 /** A sampling hint only: the backend independently authorizes every reading. */
 export function fitsFacility(
@@ -51,17 +120,9 @@ export function fitsFacility(
   const { latitude, longitude, accuracy } = position.coords;
   if (![latitude, longitude, accuracy].every(Number.isFinite) || accuracy <= 0)
     return false;
-  const radians = (n: number) => (n * Math.PI) / 180;
-  return sites.some((site) => {
-    const a =
-      Math.sin(radians(site.latitude - latitude) / 2) ** 2 +
-      Math.cos(radians(latitude)) *
-        Math.cos(radians(site.latitude)) *
-        Math.sin(radians(site.longitude - longitude) / 2) ** 2;
-    const distance =
-      6_371_000 * 2 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, a))));
-    return distance + accuracy <= site.radius_meters;
-  });
+  return sites.some(
+    (site) => siteDistance(position, site) + accuracy <= site.radius_meters,
+  );
 }
 export function freshPosition(
   provider: LocationProvider,
@@ -80,7 +141,8 @@ export function freshPosition(
   return new Promise<GeolocationPosition>((resolve, reject) => {
     let settled = false;
     let watch: number | undefined;
-    let outside = false;
+    let best: GeolocationPosition | undefined;
+    const failure = () => locationFailure(best, sites, maximumAccuracy);
     const abort = () =>
       finish(
         undefined,
@@ -104,18 +166,7 @@ export function freshPosition(
             ),
         );
     };
-    const deadline = setTimeout(
-      () =>
-        finish(
-          undefined,
-          new Error(
-            outside
-              ? "Your location uncertainty does not fit inside an approved facility boundary. Enable precise location and retry; your administrator can review the site boundary."
-              : "A fresh, precise location reading is unavailable. Check your device location services and retry.",
-          ),
-        ),
-      timeoutMs,
-    );
+    const deadline = setTimeout(() => finish(undefined, failure()), timeoutMs);
     if (signal?.aborted) {
       abort();
       return;
@@ -124,15 +175,23 @@ export function freshPosition(
     watch = provider.watchPosition(
       (position) => {
         const age = Date.now() - position.timestamp;
-        // Some providers emit an old or imprecise first fix despite maximumAge=0.
-        if (
+        const usable =
           age >= -5_000 &&
           age <= 4_000 &&
-          position.coords.accuracy > 0 &&
-          position.coords.accuracy <= maximumAccuracy
-        ) {
+          Number.isFinite(position.coords.latitude) &&
+          Math.abs(position.coords.latitude) <= 90 &&
+          Number.isFinite(position.coords.longitude) &&
+          Math.abs(position.coords.longitude) <= 180 &&
+          Number.isFinite(position.coords.accuracy) &&
+          position.coords.accuracy > 0;
+        if (
+          usable &&
+          (!best || position.coords.accuracy < best.coords.accuracy)
+        )
+          best = position;
+        // Wait past cached, invalid or inaccurate first fixes without granting access.
+        if (usable && position.coords.accuracy <= maximumAccuracy) {
           if (sites?.length && !fitsFacility(position, sites)) {
-            outside = true;
             return;
           }
           finish(position);
@@ -141,13 +200,13 @@ export function freshPosition(
       (error) =>
         finish(
           undefined,
-          new Error(
-            error.code === 1
-              ? "Allow location for this site in your browser settings, then retry."
-              : error.code === 3
-                ? "Location timed out. Check your device location services and retry."
-                : "Location is unavailable. Enable precise location and retry.",
-          ),
+          error.code === 3
+            ? failure()
+            : new Error(
+                error.code === 1
+                  ? "Allow location for this site in your browser settings, then retry."
+                  : "The browser could not determine your location. No location access was granted.",
+              ),
         ),
       { enableHighAccuracy: true, maximumAge: 0, timeout: timeoutMs },
     );

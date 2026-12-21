@@ -152,9 +152,8 @@ test("location sampling waits past stale or imprecise first fixes and clears the
 });
 
 test("assistant responses retain actionable task data and discard unsupported structured payloads", async () => {
-  const { assistantAnswer, questionRecords } = await import(
-    "../features/agent/staff-contract"
-  );
+  const { assistantAnswer, questionRecords } =
+    await import("../features/agent/staff-contract");
   const task = {
     id: "synthetic-task",
     title: "Review new results",
@@ -218,6 +217,57 @@ test("facility sampling waits for a fitting uncertainty circle and checks every 
   assert.equal(fitsFacility(fix(Number.NaN), sites), false);
   const timeout = freshPosition(provider, { sites, timeoutMs: 5 });
   notify(fix(100));
-  await assert.rejects(timeout, /uncertainty does not fit/);
+  await assert.rejects(timeout, /uncertainty circle crosses/);
   assert.deepEqual(cleared, [8, 8]);
+});
+
+test("location failures distinguish allowed permissions from geometry and accuracy failures", async () => {
+  const { locationFailure, freshPosition } =
+    await import("../features/worksite/location");
+  const sites = [
+    { name: "Test site", latitude: 0, longitude: 0, radius_meters: 25 },
+  ];
+  const fix = (accuracy: number) =>
+    ({
+      timestamp: Date.now(),
+      coords: {
+        latitude: 0,
+        longitude: 0,
+        accuracy,
+      },
+    }) as GeolocationPosition;
+  const inside = locationFailure(fix(60), sites, 200);
+  assert.match(inside.message, /position is inside/);
+  assert.match(inside.diagnostics, /±60 m/);
+  assert.match(inside.diagnostics, /0 m from centre, 25 m allowed radius/);
+  assert.match(inside.diagnostics, /at least 60 m/);
+  assert.match(locationFailure(fix(300), sites, 200).message, /accuracy limit/);
+  assert.match(locationFailure(undefined, sites, 200).message, /No fresh/);
+  let notify!: PositionCallback;
+  let fail!: PositionErrorCallback;
+  let cleared = 0;
+  const provider = {
+    watchPosition: (
+      success: PositionCallback,
+      error?: PositionErrorCallback | null,
+    ) => {
+      notify = success;
+      fail = error!;
+      return 9;
+    },
+    clearWatch: () => {
+      cleared++;
+    },
+  };
+  const pending = freshPosition(provider, { sites, maximumAccuracy: 200 });
+  notify(fix(60));
+  fail({ code: 3 } as GeolocationPositionError);
+  await assert.rejects(
+    pending,
+    (error: Error) => error.message === inside.message,
+  );
+  assert.equal(cleared, 1);
+  const invalid = freshPosition(provider, { timeoutMs: 5 });
+  notify({ ...fix(1), coords: { ...fix(1).coords, latitude: Number.NaN } });
+  await assert.rejects(invalid, /No fresh/);
 });

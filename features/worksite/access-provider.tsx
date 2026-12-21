@@ -25,7 +25,11 @@ import { Notice } from "@/features/live/shared";
 import { FacilityPicker } from "@/components/auth/facility-picker";
 import { Icon } from "@/components/ui/icon";
 import { ConnectionNotice } from "./connection-notice";
-import { observedServerTime, sampleLocation } from "./location";
+import {
+  LocationCheckError,
+  observedServerTime,
+  sampleLocation,
+} from "./location";
 
 type Access = {
   allowed: boolean;
@@ -315,6 +319,9 @@ export function WorksiteBoundary({ children }: { children: ReactNode }) {
         )}
         <details className="location-help">
           <summary>Location help</summary>
+          {access.error instanceof LocationCheckError && (
+            <p>{access.error.diagnostics}</p>
+          )}
           <p>
             Enable precise location in your browser and device settings. A
             registered network does not replace the location check.
