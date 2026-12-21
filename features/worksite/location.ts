@@ -129,7 +129,7 @@ export function freshPosition(
   {
     maximumAccuracy = 250,
     signal,
-    timeoutMs = 20_000,
+    timeoutMs = 35_000,
     sites,
   }: {
     maximumAccuracy?: number;
@@ -142,7 +142,14 @@ export function freshPosition(
     let settled = false;
     let watch: number | undefined;
     let best: GeolocationPosition | undefined;
-    const failure = () => locationFailure(best, sites, maximumAccuracy);
+    const startedAt = Date.now();
+    let discarded = "";
+    const failure = () => {
+      const error = locationFailure(best, sites, maximumAccuracy);
+      return !best && discarded
+        ? new LocationCheckError(error.message, discarded)
+        : error;
+    };
     const abort = () =>
       finish(
         undefined,
@@ -177,13 +184,18 @@ export function freshPosition(
         const age = Date.now() - position.timestamp;
         const usable =
           age >= -5_000 &&
-          age <= 4_000 &&
+          age <= 30_000 &&
+          position.timestamp >= startedAt - 4_000 &&
           Number.isFinite(position.coords.latitude) &&
           Math.abs(position.coords.latitude) <= 90 &&
           Number.isFinite(position.coords.longitude) &&
           Math.abs(position.coords.longitude) <= 180 &&
           Number.isFinite(position.coords.accuracy) &&
           position.coords.accuracy > 0;
+        if (!usable)
+          discarded = Number.isFinite(age)
+            ? `The last browser reading was ${Math.max(0, Math.round(age / 1000))} seconds old and could not pass the current check's freshness or coordinate validation. No location access was granted.`
+            : "The browser returned an invalid location timestamp. No location access was granted.";
         if (
           usable &&
           (!best || position.coords.accuracy < best.coords.accuracy)

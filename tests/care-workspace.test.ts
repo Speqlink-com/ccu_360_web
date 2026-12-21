@@ -271,3 +271,29 @@ test("location failures distinguish allowed permissions from geometry and accura
   notify({ ...fix(1), coords: { ...fix(1).coords, latitude: Number.NaN } });
   await assert.rejects(invalid, /No fresh/);
 });
+
+test("a reading captured during the current check stays eligible within server freshness bounds", async () => {
+  const { freshPosition } = await import("../features/worksite/location");
+  const originalNow = Date.now;
+  let clock = 100_000;
+  let notify!: PositionCallback;
+  const provider = {
+    watchPosition: (success: PositionCallback) => {
+      notify = success;
+      return 10;
+    },
+    clearWatch: () => {},
+  };
+  Date.now = () => clock;
+  try {
+    const pending = freshPosition(provider, { timeoutMs: 500 });
+    clock += 20_000;
+    notify({
+      timestamp: 110_000,
+      coords: { latitude: 0, longitude: 0, accuracy: 10 },
+    } as GeolocationPosition);
+    assert.equal((await pending).timestamp, 110_000);
+  } finally {
+    Date.now = originalNow;
+  }
+});
