@@ -109,6 +109,7 @@ export function WorksiteAccessProvider({ children }: { children: ReactNode }) {
         const position = await sampleLocation({
           maximumAccuracy: nonce.maximum_accuracy_meters,
           signal: controller.signal,
+          sites: status.data?.sites?.filter((site) => site.active),
         });
         if (!alive.current || document.visibilityState !== "visible") return;
         const result = await apiRequest(

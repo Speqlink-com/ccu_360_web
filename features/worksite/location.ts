@@ -37,21 +37,50 @@ export function observedServerTime({
 }
 
 type LocationProvider = Pick<Geolocation, "watchPosition" | "clearWatch">;
+type FacilityBoundary = {
+  latitude: number;
+  longitude: number;
+  radius_meters: number;
+};
+
+/** A sampling hint only: the backend independently authorizes every reading. */
+export function fitsFacility(
+  position: GeolocationPosition,
+  sites: FacilityBoundary[],
+) {
+  const { latitude, longitude, accuracy } = position.coords;
+  if (![latitude, longitude, accuracy].every(Number.isFinite) || accuracy <= 0)
+    return false;
+  const radians = (n: number) => (n * Math.PI) / 180;
+  return sites.some((site) => {
+    const a =
+      Math.sin(radians(site.latitude - latitude) / 2) ** 2 +
+      Math.cos(radians(latitude)) *
+        Math.cos(radians(site.latitude)) *
+        Math.sin(radians(site.longitude - longitude) / 2) ** 2;
+    const distance =
+      6_371_000 * 2 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, a))));
+    return distance + accuracy <= site.radius_meters;
+  });
+}
 export function freshPosition(
   provider: LocationProvider,
   {
     maximumAccuracy = 250,
     signal,
     timeoutMs = 20_000,
+    sites,
   }: {
     maximumAccuracy?: number;
     signal?: AbortSignal;
     timeoutMs?: number;
+    sites?: FacilityBoundary[];
   } = {},
 ) {
   return new Promise<GeolocationPosition>((resolve, reject) => {
     let settled = false;
     let watch: number | undefined;
+    let outside = false;
     const abort = () =>
       finish(
         undefined,
@@ -80,7 +109,9 @@ export function freshPosition(
         finish(
           undefined,
           new Error(
-            "A fresh, precise location reading is unavailable. Check your device location services and retry.",
+            outside
+              ? "Your location uncertainty does not fit inside an approved facility boundary. Enable precise location and retry; your administrator can review the site boundary."
+              : "A fresh, precise location reading is unavailable. Check your device location services and retry.",
           ),
         ),
       timeoutMs,
@@ -99,8 +130,13 @@ export function freshPosition(
           age <= 4_000 &&
           position.coords.accuracy > 0 &&
           position.coords.accuracy <= maximumAccuracy
-        )
+        ) {
+          if (sites?.length && !fitsFacility(position, sites)) {
+            outside = true;
+            return;
+          }
           finish(position);
+        }
       },
       (error) =>
         finish(
@@ -121,6 +157,7 @@ export function freshPosition(
 export function sampleLocation(options?: {
   maximumAccuracy?: number;
   signal?: AbortSignal;
+  sites?: FacilityBoundary[];
 }) {
   if (!window.isSecureContext || !navigator.geolocation)
     return Promise.reject(

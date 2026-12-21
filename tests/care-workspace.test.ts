@@ -175,3 +175,49 @@ test("assistant responses retain actionable task data and discard unsupported st
   });
   assert.equal(unsupported.data, undefined);
 });
+
+test("facility sampling waits for a fitting uncertainty circle and checks every site", async () => {
+  const { freshPosition, fitsFacility } =
+    await import("../features/worksite/location");
+  let notify!: PositionCallback;
+  const cleared: number[] = [];
+  const provider = {
+    watchPosition: (callback: PositionCallback) => {
+      notify = callback;
+      return 8;
+    },
+    clearWatch: (id: number) => {
+      cleared.push(id);
+    },
+  };
+  const sites = [
+    { latitude: 0, longitude: 0, radius_meters: 25 },
+    { latitude: 0.000377, longitude: 0, radius_meters: 75 },
+  ];
+  const fix = (accuracy: number) =>
+    ({
+      timestamp: Date.now(),
+      coords: {
+        latitude: sites[0].latitude,
+        longitude: sites[0].longitude,
+        accuracy,
+      },
+    }) as GeolocationPosition;
+  const pending = freshPosition(provider, {
+    maximumAccuracy: 200,
+    sites,
+    timeoutMs: 500,
+  });
+  notify(fix(80)); // Under the policy ceiling, but outside both boundaries.
+  assert.deepEqual(cleared, []);
+  assert.equal(fitsFacility(fix(30), [sites[0]]), false);
+  assert.equal(fitsFacility(fix(30), sites), true); // The overlapping site fits even when the smaller site does not.
+  notify(fix(30));
+  assert.equal((await pending).coords.accuracy, 30);
+  assert.deepEqual(cleared, [8]);
+  assert.equal(fitsFacility(fix(Number.NaN), sites), false);
+  const timeout = freshPosition(provider, { sites, timeoutMs: 5 });
+  notify(fix(100));
+  await assert.rejects(timeout, /uncertainty does not fit/);
+  assert.deepEqual(cleared, [8, 8]);
+});
